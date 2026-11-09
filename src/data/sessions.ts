@@ -3,7 +3,6 @@
  */
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import type { OrderedPrompt } from '@/content/prompt-order';
 import { localDayKey } from '@/lib/dates';
 
 export type SavedSession = {
@@ -16,6 +15,14 @@ export type SavedSession = {
   /** Exact time saved, as an ISO date string. */
   completedAt: string;
   photoUri: string | null;
+};
+
+export type NewSession = {
+  promptId: string;
+  promptText: string;
+  thinkingMinutes: number;
+  photoUri: string | null;
+  completedAt?: Date;
 };
 
 type SessionRow = {
@@ -41,17 +48,14 @@ function fromRow(row: SessionRow): SavedSession {
 }
 
 /** Saves a finished session. Returns its new id. */
-export async function saveCompletedSession(
-  db: SQLiteDatabase,
-  input: { prompt: OrderedPrompt; photoUri: string | null; completedAt?: Date },
-): Promise<number> {
+export async function saveCompletedSession(db: SQLiteDatabase, input: NewSession): Promise<number> {
   const completedAt = input.completedAt ?? new Date();
   const result = await db.runAsync(
     `INSERT INTO sessions (prompt_id, prompt_text, thinking_minutes, day, completed_at, photo_uri)
      VALUES (?, ?, ?, ?, ?, ?)`,
-    input.prompt.id,
-    input.prompt.text,
-    input.prompt.thinkingMinutes,
+    input.promptId,
+    input.promptText,
+    input.thinkingMinutes,
     localDayKey(completedAt),
     completedAt.toISOString(),
     input.photoUri,

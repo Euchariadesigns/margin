@@ -1,0 +1,105 @@
+/**
+ * Everything the Practice screen needs: today's prompt (progression),
+ * the session in progress and its stage, a ticking countdown, and the
+ * actions (start thinking, start writing, stop, save).
+ *
+ * Stays up to date when the screen is opened, when the user comes back
+ * to the app, every second while the timer runs, and at midnight.
+ */
+import { useFocusEffect } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState } from 'react-native';
+
+import { DEV_THINKING_MINUTES } from '@/config';
+import { promptOrder, type OrderedPrompt } from '@/content/prompt-order';
+import {
+  clearActiveSession,
+  completeActiveSession,
+  getActiveSession,
+  markWritingStarted,
+  startActiveSession,
+  type ActiveSession,
+} from '@/data/active-session';
+import { listSessions } from '@/data/sessions';
+import { localDayKey, msUntilNextMidnight } from '@/lib/dates';
+
+import { getTodayState, type TodayState } from './progression';
+import { getSessionStage } from './session-stage';
+
+type Loaded = { today: TodayState; active: ActiveSession | null };
+
+export function usePractice() {
+  const db = useSQLiteContext();
+  const [loaded, setLoaded] = useState<Loaded | null>(null); // null while loading
+  const [now, setNow] = useState(() => new Date());
+
+  const refresh = useCallback(async () => {
+    const [history, active] = await Promise.all([listSessions(db), getActiveSession(db)]);
+    setLoaded({ today: getTodayState(promptOrder, history, localDayKey()), active });
+    setNow(new Date());
+  }, [db]);
+
+  // When the screen is opened.
+  useFocusEffect(
+    useCallback(() => {
+      refresh();
+    }, [refresh]),
+  );
+
+  // When the user comes back to the app from somewhere else.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (appState) => {
+      if (appState === 'active') refresh();
+    });
+    return () => subscription.remove();
+  }, [refresh]);
+
+  // At midnight, if the app happens to be open.
+  useEffect(() => {
+    const timer = setTimeout(refresh, msUntilNextMidnight() + 1000);
+    return () => clearTimeout(timer);
+  }, [loaded, refresh]);
+
+  const stage = loaded?.active ? getSessionStage(loaded.active, now) : null;
+
+  // Tick every second while the thinking timer runs.
+  const isThinking = stage?.stage === 'thinking';
+  useEffect(() => {
+    if (!isThinking) return;
+    const interval = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(interval);
+  }, [isThinking]);
+
+  const actions = {
+    startThinking: async (prompt: OrderedPrompt) => {
+      await startActiveSession(db, {
+        promptId: prompt.id,
+        promptText: prompt.text,
+        thinkingMinutes: DEV_THINKING_MINUTES ?? prompt.thinkingMinutes,
+      });
+      await refresh();
+    },
+    startWriting: async () => {
+      await markWritingStarted(db);
+      await refresh();
+    },
+    stopSession: async () => {
+      await clearActiveSession(db);
+      await refresh();
+    },
+    saveSession: async (photoUri: string | null) => {
+      if (!loaded?.active) return;
+      await completeActiveSession(db, loaded.active, photoUri);
+      await refresh();
+    },
+  };
+
+  return {
+    loading: loaded === null,
+    today: loaded?.today ?? null,
+    active: loaded?.active ?? null,
+    stage,
+    actions,
+  };
+}

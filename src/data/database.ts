@@ -25,6 +25,19 @@ const migrations: string[] = [
   );
   CREATE INDEX sessions_day ON sessions (day);
   `,
+
+  // Step 2: the session in progress (at most one), so the timer survives
+  // leaving or closing the app.
+  `
+  CREATE TABLE active_session (
+    id INTEGER PRIMARY KEY CHECK (id = 1) NOT NULL,  -- only ever one row
+    prompt_id TEXT NOT NULL,
+    prompt_text TEXT NOT NULL,
+    thinking_minutes INTEGER NOT NULL,
+    thinking_started_at TEXT NOT NULL,  -- when "Start thinking" was tapped
+    writing_started_at TEXT             -- when "Start writing" was tapped (empty until then)
+  );
+  `,
 ];
 
 /** Runs any setup steps this phone hasn't run yet. Called once at app start. */
