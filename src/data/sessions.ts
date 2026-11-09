@@ -59,6 +59,11 @@ export async function saveCompletedSession(
   return result.lastInsertRowId;
 }
 
+/** TESTING ONLY: deletes every saved session. Never used in the released app. */
+export async function deleteAllSessions(db: SQLiteDatabase): Promise<void> {
+  await db.runAsync('DELETE FROM sessions');
+}
+
 /** All saved sessions, newest first. */
 export async function listSessions(db: SQLiteDatabase): Promise<SavedSession[]> {
   const rows = await db.getAllAsync<SessionRow>(
