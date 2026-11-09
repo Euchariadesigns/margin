@@ -5,9 +5,10 @@
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Button, ScrollView } from 'react-native';
+import { Button, Image, ScrollView, StyleSheet, View } from 'react-native';
 
 import { PlainScreen, PlainText, PlainTitle } from '@/components/plain-screen';
+import { deleteAllPhotos, photoUri } from '@/data/photos';
 import { deleteAllSessions, listSessions, type SavedSession } from '@/data/sessions';
 import { space } from '@/theme/tokens';
 
@@ -23,9 +24,10 @@ export default function NotebookScreen() {
   useFocusEffect(reload);
 
   // TEMPORARY test helper (only while developing): wipes saved sessions
-  // so progression can be tried again from prompt 1.
+  // and their photos so progression can be tried again from prompt 1.
   async function deleteTestSessions() {
     await deleteAllSessions(db);
+    deleteAllPhotos();
     reload();
   }
 
@@ -36,12 +38,26 @@ export default function NotebookScreen() {
       {__DEV__ && <Button title="Delete all sessions (test)" onPress={deleteTestSessions} />}
       <ScrollView contentContainerStyle={{ gap: space.gap }}>
         {sessions.map((session) => (
-          <PlainText key={session.id}>
-            {session.day} · {session.thinkingMinutes} min{'\n'}
-            {session.promptText}
-          </PlainText>
+          <View key={session.id} style={styles.entry}>
+            <PlainText>
+              {session.day} · {session.thinkingMinutes} min{'\n'}
+              {session.promptText}
+            </PlainText>
+            {session.photoUri && (
+              <Image
+                source={{ uri: photoUri(session.photoUri) }}
+                style={styles.thumb}
+                resizeMode="cover"
+              />
+            )}
+          </View>
         ))}
       </ScrollView>
     </PlainScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  entry: { gap: space.gap / 2 },
+  thumb: { width: 96, height: 128 },
+});

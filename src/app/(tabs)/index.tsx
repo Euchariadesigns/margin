@@ -5,16 +5,35 @@
  */
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Button } from 'react-native';
+import { Alert, Button, Image, StyleSheet } from 'react-native';
 
+import { PageCamera } from '@/components/page-camera';
 import { PlainScreen, PlainText, PlainTitle } from '@/components/plain-screen';
+import { discardTempPhoto } from '@/data/photos';
 import { formatCountdown } from '@/logic/session-stage';
 import { usePractice } from '@/logic/use-practice';
 
 export default function PracticeScreen() {
   const { loading, today, active, stage, actions } = usePractice();
-  // "I'm done writing" opens the photo step. The camera arrives in Step 8.
+  // After "I'm done writing": the camera, then reviewing the photo.
   const [capturing, setCapturing] = useState(false);
+  const [tempPhoto, setTempPhoto] = useState<string | null>(null);
+
+  function resetCapture() {
+    if (tempPhoto) discardTempPhoto(tempPhoto);
+    setTempPhoto(null);
+    setCapturing(false);
+  }
+
+  async function save(photo: string | null) {
+    try {
+      await actions.saveSession(photo);
+      setTempPhoto(null);
+      setCapturing(false);
+    } catch {
+      Alert.alert('Couldn’t save', 'Something went wrong saving your page. Please try again.');
+    }
+  }
 
   function confirmStop() {
     Alert.alert(
@@ -26,7 +45,7 @@ export default function PracticeScreen() {
           text: 'Stop session',
           style: 'destructive',
           onPress: () => {
-            setCapturing(false);
+            resetCapture();
             actions.stopSession();
           },
         },
@@ -57,18 +76,24 @@ export default function PracticeScreen() {
           </>
         )}
 
-        {stage.stage === 'writing' && capturing && (
+        {stage.stage === 'writing' && capturing && !tempPhoto && (
           <>
-            <PlainText>The camera arrives in Step 8.</PlainText>
-            {/* TEMPORARY: saves without a photo until the camera exists. */}
+            <PageCamera onCaptured={setTempPhoto} onSaveWithoutPhoto={() => save(null)} />
+            <Button title="Back" onPress={resetCapture} />
+          </>
+        )}
+
+        {stage.stage === 'writing' && tempPhoto && (
+          <>
+            <Image source={{ uri: tempPhoto }} style={styles.review} resizeMode="contain" />
             <Button
-              title="Save session (no photo yet)"
-              onPress={async () => {
-                await actions.saveSession(null);
-                setCapturing(false);
+              title="Retake"
+              onPress={() => {
+                discardTempPhoto(tempPhoto);
+                setTempPhoto(null);
               }}
             />
-            <Button title="Back" onPress={() => setCapturing(false)} />
+            <Button title="Save page" onPress={() => save(tempPhoto)} />
           </>
         )}
 
@@ -104,3 +129,7 @@ export default function PracticeScreen() {
     </PlainScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  review: { flex: 1 },
+});

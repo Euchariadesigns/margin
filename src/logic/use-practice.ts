@@ -21,6 +21,7 @@ import {
   startActiveSession,
   type ActiveSession,
 } from '@/data/active-session';
+import { deletePhoto, keepPhoto } from '@/data/photos';
 import { listSessions } from '@/data/sessions';
 import { localDayKey, msUntilNextMidnight } from '@/lib/dates';
 import {
@@ -106,10 +107,19 @@ export function usePractice() {
       await clearActiveSession(db);
       await refresh();
     },
-    saveSession: async (photoUri: string | null) => {
+    /** Saves the session. Pass the just-taken photo, or null if there's none. */
+    saveSession: async (tempPhotoUri: string | null) => {
       if (!loaded?.active) return;
       await cancelThinkingDoneAlert();
-      await completeActiveSession(db, loaded.active, photoUri);
+      // Move the photo into Margin's private pages folder first...
+      const photoName = tempPhotoUri ? keepPhoto(tempPhotoUri) : null;
+      try {
+        await completeActiveSession(db, loaded.active, photoName);
+      } catch (error) {
+        // ...and remove it again if the session couldn't be saved.
+        if (photoName) deletePhoto(photoName);
+        throw error;
+      }
       await refresh();
     },
   };
