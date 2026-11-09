@@ -1,0 +1,68 @@
+/**
+ * Saving and reading completed sessions.
+ */
+import type { SQLiteDatabase } from 'expo-sqlite';
+
+import type { OrderedPrompt } from '@/content/prompt-order';
+import { localDayKey } from '@/lib/dates';
+
+export type SavedSession = {
+  id: number;
+  promptId: string;
+  promptText: string;
+  thinkingMinutes: number;
+  /** The phone's calendar day, e.g. '2026-11-09'. */
+  day: string;
+  /** Exact time saved, as an ISO date string. */
+  completedAt: string;
+  photoUri: string | null;
+};
+
+type SessionRow = {
+  id: number;
+  prompt_id: string;
+  prompt_text: string;
+  thinking_minutes: number;
+  day: string;
+  completed_at: string;
+  photo_uri: string | null;
+};
+
+function fromRow(row: SessionRow): SavedSession {
+  return {
+    id: row.id,
+    promptId: row.prompt_id,
+    promptText: row.prompt_text,
+    thinkingMinutes: row.thinking_minutes,
+    day: row.day,
+    completedAt: row.completed_at,
+    photoUri: row.photo_uri,
+  };
+}
+
+/** Saves a finished session. Returns its new id. */
+export async function saveCompletedSession(
+  db: SQLiteDatabase,
+  input: { prompt: OrderedPrompt; photoUri: string | null; completedAt?: Date },
+): Promise<number> {
+  const completedAt = input.completedAt ?? new Date();
+  const result = await db.runAsync(
+    `INSERT INTO sessions (prompt_id, prompt_text, thinking_minutes, day, completed_at, photo_uri)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    input.prompt.id,
+    input.prompt.text,
+    input.prompt.thinkingMinutes,
+    localDayKey(completedAt),
+    completedAt.toISOString(),
+    input.photoUri,
+  );
+  return result.lastInsertRowId;
+}
+
+/** All saved sessions, newest first. */
+export async function listSessions(db: SQLiteDatabase): Promise<SavedSession[]> {
+  const rows = await db.getAllAsync<SessionRow>(
+    'SELECT * FROM sessions ORDER BY completed_at DESC, id DESC',
+  );
+  return rows.map(fromRow);
+}
