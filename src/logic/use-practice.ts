@@ -28,10 +28,12 @@ import {
   cancelThinkingDoneAlert,
   ensureNotificationPermission,
   scheduleThinkingDoneAlert,
+  scheduleWeeklyRecap,
 } from '@/lib/notifications';
 
 import { getTodayState, type TodayState } from './progression';
 import { getSessionStage, thinkingEndsAt } from './session-stage';
+import { groupByWeek, nextWeeklyRecap } from './weeks';
 
 type Loaded = { today: TodayState; active: ActiveSession | null };
 
@@ -44,6 +46,11 @@ export function usePractice() {
     const [history, active] = await Promise.all([listSessions(db), getActiveSession(db)]);
     setLoaded({ today: getTodayState(promptOrder, history, localDayKey()), active });
     setNow(new Date());
+
+    // Keep Monday's "Your week in Margin" alert up to date.
+    const recap = nextWeeklyRecap(new Date());
+    const week = groupByWeek(history).find((w) => w.weekStart === recap.coversWeekStart);
+    scheduleWeeklyRecap(recap.at, week?.pageCount ?? 0);
   }, [db]);
 
   // When the screen is opened.

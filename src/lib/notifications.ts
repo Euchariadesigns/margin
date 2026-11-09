@@ -16,6 +16,8 @@ import { Platform } from 'react-native';
 /** A fixed name for the alert, so we can cancel it without storing anything. */
 const THINKING_DONE_ID = 'margin-thinking-done';
 const TIMER_CHANNEL_ID = 'thinking-timer';
+const WEEKLY_RECAP_ID = 'margin-weekly-recap';
+const WEEKLY_CHANNEL_ID = 'weekly-recap';
 
 /** Call once when the app starts. */
 export function setUpNotifications(): void {
@@ -34,6 +36,10 @@ export function setUpNotifications(): void {
     Notifications.setNotificationChannelAsync(TIMER_CHANNEL_ID, {
       name: 'Thinking timer',
       importance: AndroidImportance.HIGH,
+    }).catch(() => {});
+    Notifications.setNotificationChannelAsync(WEEKLY_CHANNEL_ID, {
+      name: 'Your week in Margin',
+      importance: AndroidImportance.DEFAULT,
     }).catch(() => {});
   }
 }
@@ -64,6 +70,7 @@ export async function scheduleThinkingDoneAlert(at: Date): Promise<void> {
       content: {
         title: 'Time to write',
         body: 'Your thinking time is over. Open your notebook and start writing.',
+        data: { url: '/' }, // tapping it opens Practice
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
@@ -82,5 +89,37 @@ export async function cancelThinkingDoneAlert(): Promise<void> {
     await Notifications.cancelScheduledNotificationAsync(THINKING_DONE_ID);
   } catch {
     // Nothing scheduled, or alerts unavailable: fine either way.
+  }
+}
+
+/**
+ * Schedules (or updates) Monday's "Your week in Margin" alert.
+ * If the user didn't practice that week, there's no alert: no guilt.
+ * Never asks for permission itself, and never throws.
+ */
+export async function scheduleWeeklyRecap(at: Date, pageCount: number): Promise<void> {
+  try {
+    await Notifications.cancelScheduledNotificationAsync(WEEKLY_RECAP_ID);
+    if (pageCount === 0) return;
+    const permission = await Notifications.getPermissionsAsync();
+    if (!permission.granted) return;
+
+    const pages = pageCount === 1 ? '1 page' : `${pageCount} pages`;
+    await Notifications.scheduleNotificationAsync({
+      identifier: WEEKLY_RECAP_ID,
+      // PLACEHOLDER COPY: to be refined with the designs.
+      content: {
+        title: 'Your week in Margin',
+        body: `You filled ${pages} last week. Take a moment to look back.`,
+        data: { url: '/notebook' }, // tapping it opens the Notebook
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: at,
+        channelId: WEEKLY_CHANNEL_ID,
+      },
+    });
+  } catch {
+    // Alerts are a nice extra: the app must keep working without them.
   }
 }
