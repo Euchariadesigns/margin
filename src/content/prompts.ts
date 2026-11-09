@@ -37,8 +37,8 @@
  *   to remember which prompts were done.
  * - Keep the commas between items.
  *
- * Launch plan: every level is 30 minutes for the first month. To raise a
- * level’s thinking time later, change its `thinkingMinutes`.
+ * Thinking time grows with the levels, like the prompts: 5, 10, 15, 20
+ * and 30 minutes. To change a level’s time, change its `thinkingMinutes`.
  */
 
 export type Prompt = {
@@ -59,7 +59,7 @@ export type Level = {
 export const levels: Level[] = [
   {
     name: 'Warming up',
-    thinkingMinutes: 30,
+    thinkingMinutes: 5,
     prompts: [
       { id: 'p001', text: 'What’s the best thing you ate this week? What made it so good?' },
       { id: 'p002', text: 'What’s one small thing that made you smile today?' },
@@ -85,7 +85,7 @@ export const levels: Level[] = [
   },
   {
     name: 'Looking closer',
-    thinkingMinutes: 30,
+    thinkingMinutes: 10,
     prompts: [
       { id: 'p021', text: 'What’s a habit you’d like to start? What has stopped you so far?' },
       { id: 'p022', text: 'Think of a decision you made this week. How did you decide?' },
@@ -111,7 +111,7 @@ export const levels: Level[] = [
   },
   {
     name: 'Seeing other sides',
-    thinkingMinutes: 30,
+    thinkingMinutes: 15,
     prompts: [
       { id: 'p041', text: 'Think of someone you disagree with about something. Why might they see it the way they do?' },
       { id: 'p042', text: 'How would your best friend describe you to someone who has never met you? Would you agree?' },
@@ -137,7 +137,7 @@ export const levels: Level[] = [
   },
   {
     name: 'Weighing what matters',
-    thinkingMinutes: 30,
+    thinkingMinutes: 20,
     prompts: [
       { id: 'p061', text: 'Name something you say you value but rarely make time for. What did you choose instead last week, and what does that say?' },
       { id: 'p062', text: 'A friend shows you something they made and are proud of, and you don’t like it. What do you say? Where does kindness end and dishonesty begin?' },
