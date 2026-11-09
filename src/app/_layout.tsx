@@ -9,6 +9,9 @@ import { SQLiteProvider } from 'expo-sqlite';
 import { useColorScheme } from 'react-native';
 
 import { DATABASE_NAME, migrateDatabase } from '@/data/database';
+import { setUpNotifications } from '@/lib/notifications';
+
+setUpNotifications();
 
 export default function RootLayout() {
   const scheme = useColorScheme();

@@ -23,9 +23,14 @@ import {
 } from '@/data/active-session';
 import { listSessions } from '@/data/sessions';
 import { localDayKey, msUntilNextMidnight } from '@/lib/dates';
+import {
+  cancelThinkingDoneAlert,
+  ensureNotificationPermission,
+  scheduleThinkingDoneAlert,
+} from '@/lib/notifications';
 
 import { getTodayState, type TodayState } from './progression';
-import { getSessionStage } from './session-stage';
+import { getSessionStage, thinkingEndsAt } from './session-stage';
 
 type Loaded = { today: TodayState; active: ActiveSession | null };
 
@@ -73,11 +78,23 @@ export function usePractice() {
 
   const actions = {
     startThinking: async (prompt: OrderedPrompt) => {
+      // Ask for alert permission first (only the first time), so the
+      // permission pop-up doesn't eat into the thinking time.
+      const alertsAllowed = await ensureNotificationPermission();
+
+      const startedAt = new Date();
+      const thinkingMinutes = DEV_THINKING_MINUTES ?? prompt.thinkingMinutes;
       await startActiveSession(db, {
         promptId: prompt.id,
         promptText: prompt.text,
-        thinkingMinutes: DEV_THINKING_MINUTES ?? prompt.thinkingMinutes,
+        thinkingMinutes,
+        now: startedAt,
       });
+      if (alertsAllowed) {
+        await scheduleThinkingDoneAlert(
+          thinkingEndsAt({ thinkingStartedAt: startedAt, thinkingMinutes }),
+        );
+      }
       await refresh();
     },
     startWriting: async () => {
@@ -85,11 +102,13 @@ export function usePractice() {
       await refresh();
     },
     stopSession: async () => {
+      await cancelThinkingDoneAlert();
       await clearActiveSession(db);
       await refresh();
     },
     saveSession: async (photoUri: string | null) => {
       if (!loaded?.active) return;
+      await cancelThinkingDoneAlert();
       await completeActiveSession(db, loaded.active, photoUri);
       await refresh();
     },
