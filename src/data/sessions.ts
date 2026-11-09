@@ -68,6 +68,12 @@ export async function deleteAllSessions(db: SQLiteDatabase): Promise<void> {
   await db.runAsync('DELETE FROM sessions');
 }
 
+/** How many sessions have been saved. */
+export async function countSessions(db: SQLiteDatabase): Promise<number> {
+  const row = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM sessions');
+  return row?.n ?? 0;
+}
+
 /** All saved sessions, newest first. */
 export async function listSessions(db: SQLiteDatabase): Promise<SavedSession[]> {
   const rows = await db.getAllAsync<SessionRow>(

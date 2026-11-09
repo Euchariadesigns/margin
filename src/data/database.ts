@@ -38,6 +38,14 @@ const migrations: string[] = [
     writing_started_at TEXT             -- when "Start writing" was tapped (empty until then)
   );
   `,
+
+  // Step 3: small app settings, like the daily reminder time.
+  `
+  CREATE TABLE settings (
+    key TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL
+  );
+  `,
 ];
 
 /** Runs any setup steps this phone hasn't run yet. Called once at app start. */

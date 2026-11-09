@@ -12,6 +12,8 @@ import { Button, Image, ScrollView, StyleSheet, View } from 'react-native';
 import { PlainScreen, PlainText, PlainTitle } from '@/components/plain-screen';
 import { deleteAllPhotos, photoUri } from '@/data/photos';
 import { deleteAllSessions, listSessions, type SavedSession } from '@/data/sessions';
+import { resetReminderSettings } from '@/data/settings';
+import { syncReminders } from '@/logic/reminders';
 import { localDayKey } from '@/lib/dates';
 import { dateFromDayKey, groupByWeek, weekRelation, weekStartKey, type Week } from '@/logic/weeks';
 import { space } from '@/theme/tokens';
@@ -39,11 +41,14 @@ export default function NotebookScreen() {
   // Reload every time this tab is opened.
   useFocusEffect(reload);
 
-  // TEMPORARY test helper (only while developing): wipes saved sessions
-  // and their photos so progression can be tried again from prompt 1.
+  // TEMPORARY test helper (only while developing): wipes saved sessions,
+  // their photos and reminder settings, so everything (progression, the
+  // first-session reminder offer) can be tried again from the start.
   async function deleteTestSessions() {
     await deleteAllSessions(db);
     deleteAllPhotos();
+    await resetReminderSettings(db);
+    await syncReminders(db);
     reload();
   }
 

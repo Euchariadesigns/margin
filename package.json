@@ -4,6 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.0.27",
+    "@react-native-community/datetimepicker": "9.2.1",
     "@types/jest": "30.0.0",
     "expo": "~58.0.23",
     "expo-camera": "~58.0.14",

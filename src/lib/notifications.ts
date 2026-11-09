@@ -1,6 +1,9 @@
 /**
- * The "Time to write" alert, sent when the thinking timer ends, even if
- * the user is in another app or the phone is locked.
+ * Margin's alerts, sent even if the user is in another app or the phone
+ * is locked:
+ * - "Time to write", when the thinking timer ends.
+ * - The daily reminder, at the time the user chose.
+ * - "Your week in Margin", on Monday mornings.
  *
  * Everything here is scheduled on the phone itself: no internet or server.
  *
@@ -18,6 +21,10 @@ const THINKING_DONE_ID = 'margin-thinking-done';
 const TIMER_CHANNEL_ID = 'thinking-timer';
 const WEEKLY_RECAP_ID = 'margin-weekly-recap';
 const WEEKLY_CHANNEL_ID = 'weekly-recap';
+const REMINDER_ID_PREFIX = 'margin-reminder-';
+const REMINDER_CHANNEL_ID = 'daily-reminder';
+/** Upper bound on reminders planned ahead (we use 7). */
+const MAX_REMINDERS = 14;
 
 /** Call once when the app starts. */
 export function setUpNotifications(): void {
@@ -41,6 +48,51 @@ export function setUpNotifications(): void {
       name: 'Your week in Margin',
       importance: AndroidImportance.DEFAULT,
     }).catch(() => {});
+    Notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
+      name: 'Daily reminder',
+      importance: AndroidImportance.DEFAULT,
+    }).catch(() => {});
+  }
+}
+
+/** Cancels all planned daily reminders. Never throws. */
+export async function cancelDailyReminders(): Promise<void> {
+  await Promise.all(
+    Array.from({ length: MAX_REMINDERS }, (_, i) =>
+      Notifications.cancelScheduledNotificationAsync(`${REMINDER_ID_PREFIX}${i}`).catch(() => {}),
+    ),
+  );
+}
+
+/**
+ * Replaces the planned daily reminders with these times.
+ * Never asks for permission itself, and never throws.
+ */
+export async function scheduleDailyReminders(times: Date[]): Promise<void> {
+  try {
+    await cancelDailyReminders();
+    const permission = await Notifications.getPermissionsAsync();
+    if (!permission.granted) return;
+    await Promise.all(
+      times.slice(0, MAX_REMINDERS).map((date, i) =>
+        Notifications.scheduleNotificationAsync({
+          identifier: `${REMINDER_ID_PREFIX}${i}`,
+          // PLACEHOLDER COPY: to be refined with the designs.
+          content: {
+            title: 'Today’s prompt is ready',
+            body: 'Take a few minutes to sit with it.',
+            data: { url: '/' }, // tapping it opens Practice
+          },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.DATE,
+            date,
+            channelId: REMINDER_CHANNEL_ID,
+          },
+        }),
+      ),
+    );
+  } catch {
+    // Reminders are a nice extra: the app must keep working without them.
   }
 }
 

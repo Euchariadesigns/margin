@@ -22,7 +22,8 @@ import {
   type ActiveSession,
 } from '@/data/active-session';
 import { deletePhoto, keepPhoto } from '@/data/photos';
-import { listSessions } from '@/data/sessions';
+import { countSessions, listSessions } from '@/data/sessions';
+import { hasOfferedReminder, type ReminderTime } from '@/data/settings';
 import { localDayKey, msUntilNextMidnight } from '@/lib/dates';
 import {
   cancelThinkingDoneAlert,
@@ -32,6 +33,7 @@ import {
 } from '@/lib/notifications';
 
 import { getTodayState, type TodayState } from './progression';
+import { syncReminders } from './reminders';
 import { getSessionStage, thinkingEndsAt } from './session-stage';
 import { groupByWeek, nextWeeklyRecap } from './weeks';
 
@@ -51,6 +53,9 @@ export function usePractice() {
     const recap = nextWeeklyRecap(new Date());
     const week = groupByWeek(history).find((w) => w.weekStart === recap.coversWeekStart);
     scheduleWeeklyRecap(recap.at, week?.pageCount ?? 0);
+
+    // Keep the daily reminders up to date (e.g. skip today once practiced).
+    syncReminders(db);
   }, [db]);
 
   // When the screen is opened.
@@ -114,9 +119,14 @@ export function usePractice() {
       await clearActiveSession(db);
       await refresh();
     },
-    /** Saves the session. Pass the just-taken photo, or null if there's none. */
-    saveSession: async (tempPhotoUri: string | null) => {
-      if (!loaded?.active) return;
+    /**
+     * Saves the session. Pass the just-taken photo, or null if there's none.
+     * Returns a suggested reminder time if this was the user's first session
+     * and we haven't offered a reminder yet; otherwise null.
+     */
+    saveSession: async (tempPhotoUri: string | null): Promise<ReminderTime | null> => {
+      if (!loaded?.active) return null;
+      const startedAt = loaded.active.thinkingStartedAt;
       await cancelThinkingDoneAlert();
       // Move the photo into Margin's private pages folder first...
       const photoName = tempPhotoUri ? keepPhoto(tempPhotoUri) : null;
@@ -128,6 +138,12 @@ export function usePractice() {
         throw error;
       }
       await refresh();
+
+      const isFirstSession = (await countSessions(db)) === 1;
+      if (isFirstSession && !(await hasOfferedReminder(db))) {
+        return { hour: startedAt.getHours(), minute: startedAt.getMinutes() };
+      }
+      return null;
     },
   };
 

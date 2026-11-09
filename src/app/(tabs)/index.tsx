@@ -9,7 +9,9 @@ import { Alert, Button, Image, StyleSheet } from 'react-native';
 
 import { PageCamera } from '@/components/page-camera';
 import { PlainScreen, PlainText, PlainTitle } from '@/components/plain-screen';
+import { ReminderOffer } from '@/components/reminder-offer';
 import { discardTempPhoto } from '@/data/photos';
+import type { ReminderTime } from '@/data/settings';
 import { formatCountdown } from '@/logic/session-stage';
 import { usePractice } from '@/logic/use-practice';
 
@@ -18,6 +20,8 @@ export default function PracticeScreen() {
   // After "I'm done writing": the camera, then reviewing the photo.
   const [capturing, setCapturing] = useState(false);
   const [tempPhoto, setTempPhoto] = useState<string | null>(null);
+  // After the very first session: congratulations + reminder offer.
+  const [reminderOffer, setReminderOffer] = useState<ReminderTime | null>(null);
 
   function resetCapture() {
     if (tempPhoto) discardTempPhoto(tempPhoto);
@@ -27,9 +31,10 @@ export default function PracticeScreen() {
 
   async function save(photo: string | null) {
     try {
-      await actions.saveSession(photo);
+      const suggestedReminder = await actions.saveSession(photo);
       setTempPhoto(null);
       setCapturing(false);
+      setReminderOffer(suggestedReminder);
     } catch {
       Alert.alert('Couldn’t save', 'Something went wrong saving your page. Please try again.');
     }
@@ -54,6 +59,10 @@ export default function PracticeScreen() {
   }
 
   if (loading) return <PlainScreen>{null}</PlainScreen>;
+
+  if (reminderOffer) {
+    return <ReminderOffer suggestedTime={reminderOffer} onDone={() => setReminderOffer(null)} />;
+  }
 
   // A session is in progress.
   if (active && stage) {
