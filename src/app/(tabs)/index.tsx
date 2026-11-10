@@ -119,7 +119,7 @@ export default function PracticeScreen() {
       {today?.kind === 'ready' && (
         <>
           <PlainText>
-            Prompt {today.prompt.position + 1} · {today.prompt.levelName}
+            Day {today.dayNumber} · {today.prompt.levelName}
           </PlainText>
           <PlainText>{today.prompt.text}</PlainText>
           <Button title="Start thinking" onPress={() => actions.startThinking(today.prompt)} />

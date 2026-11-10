@@ -66,4 +66,12 @@ describe('getTodayState', () => {
     const history = [session('pRemoved', '2026-11-09'), session('p001', '2026-11-08')];
     expect(readyPromptId(getTodayState(prompts, history, today))).toBe('p002');
   });
+
+  it('counts days practiced, not calendar days, for the day number', () => {
+    expect(getTodayState(prompts, [], today)).toMatchObject({ dayNumber: 1 });
+    // Practiced once, then skipped a week: still Day 2.
+    expect(getTodayState(prompts, [session('p001', '2026-11-01')], today)).toMatchObject({
+      dayNumber: 2,
+    });
+  });
 });

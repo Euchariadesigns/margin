@@ -13,7 +13,7 @@
  *
  * This file only decides; it doesn't show anything or save anything.
  */
-import type { OrderedPrompt } from '../content/prompt-order';
+import type { OrderedPrompt } from "../content/prompt-order";
 
 /** The bits of a saved session that progression needs. */
 export type CompletedSessionSummary = {
@@ -24,12 +24,16 @@ export type CompletedSessionSummary = {
 };
 
 export type TodayState =
-  /** Today's prompt is waiting. */
-  | { kind: 'ready'; prompt: OrderedPrompt }
+  /**
+   * Today's prompt is waiting. `dayNumber` counts the days they've
+   * practiced (today included), so missed days never make it jump:
+   * shown as "Day 1", "Day 2"...
+   */
+  | { kind: "ready"; prompt: OrderedPrompt; dayNumber: number }
   /** Already completed a session today. Next prompt tomorrow. */
-  | { kind: 'doneForToday'; completedPromptText: string }
+  | { kind: "doneForToday"; completedPromptText: string }
   /** Completed every prompt we have. Waiting for a top-up. */
-  | { kind: 'allDone' };
+  | { kind: "allDone" };
 
 /**
  * @param prompts  All prompts, in order.
@@ -45,11 +49,15 @@ export function getTodayState(
 
   // Rule 1: already done today.
   if (latest && latest.day === today) {
-    return { kind: 'doneForToday', completedPromptText: latest.promptText };
+    return { kind: "doneForToday", completedPromptText: latest.promptText };
   }
 
   const next = findNextPrompt(prompts, history);
-  return next ? { kind: 'ready', prompt: next } : { kind: 'allDone' };
+  // One session per day, so the number of saved sessions is the number
+  // of days practiced so far.
+  return next
+    ? { kind: "ready", prompt: next, dayNumber: history.length + 1 }
+    : { kind: "allDone" };
 }
 
 function findNextPrompt(
