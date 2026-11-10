@@ -16,12 +16,12 @@ import type { IntroPiece } from '@/content/intro';
 
 export type Word = { text: string; accent: boolean };
 
-/** About 190 words a minute: an easy reading pace. */
-export const MS_PER_WORD = 320;
+/** About 210 words a minute: an easy reading pace. */
+export const MS_PER_WORD = 285;
 /** Long enough to see it all grey first, so the change is noticed. */
 export const START_DELAY_MS = 800;
-const COMMA_PAUSE_MS = 160;
-const SENTENCE_PAUSE_MS = 380;
+const COMMA_PAUSE_MS = 140;
+const SENTENCE_PAUSE_MS = 340;
 
 /**
  * How many words ahead of the edge fade from dark to grey. Small enough
@@ -30,7 +30,7 @@ const SENTENCE_PAUSE_MS = 380;
 export const SOFT_EDGE_WORDS = 2;
 
 /** The spring the edge glides on: smooth, settles without bouncing. */
-export const EDGE_SPRING = { duration: 650, dampingRatio: 1 } as const;
+export const EDGE_SPRING = { duration: 600, dampingRatio: 1 } as const;
 
 /** Splits the intro into words (each keeps its trailing space). */
 export function splitWords(pieces: IntroPiece[]): { words: Word[]; startsRead: number } {

@@ -3,6 +3,8 @@
  * (Figma: "intro page").
  *
  * - The founder's note sits in a white card on the paper background.
+ * - The page arrives gently: it fades in and drifts up a few points on a
+ *   calm spring as the launch screen fades away.
  * - Reading animation: the note starts all grey, then turns dark from the
  *   first word on, gliding forward on a spring at reading pace (see
  *   reading-reveal).
@@ -22,8 +24,12 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import Animated, {
+  interpolate,
   interpolateColor,
   useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
   type SharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,12 +47,20 @@ const ICON_SIZE = 49;
 const CARD_PADDING = 16;
 const SQUIGGLE = { width: 9.76, height: 2.89 };
 
+/**
+ * How the page arrives as the launch screen fades: it drifts up a few
+ * points and settles on a calm spring (no bounce), while fading in.
+ */
+const ENTRANCE_RISE = 8;
+const ENTRANCE_SPRING = { duration: 1000, dampingRatio: 1 } as const;
+
 export default function IntroScreen() {
   const insets = useSafeAreaInsets();
   const { finishIntro } = useIntroGate();
   const { words, progress, read } = useReadingReveal(introText);
   const { scrollRef, scrollProps, onCardLayout, onWordLayout } = useFollowReading(read);
   const fullText = words.map((w) => w.text).join('');
+  const entrance = useEntrance();
 
   return (
     <PaperBackground>
@@ -56,10 +70,11 @@ export default function IntroScreen() {
           the extra space evenly: above the icon, between the card and the
           button, and below the button. If the card doesn't fit (small
           phones), it scrolls and the button stays at the bottom. */}
-      <View
+      <Animated.View
         style={[
           styles.group,
           { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) + 7 },
+          entrance,
         ]}>
         <View style={styles.spacer} />
         <ScrollView
@@ -108,9 +123,22 @@ export default function IntroScreen() {
           </Pressable>
         </View>
         <View style={styles.spacer} />
-      </View>
+      </Animated.View>
     </PaperBackground>
   );
+}
+
+/** The page's gentle arrival. With Reduce Motion on, it only fades in. */
+function useEntrance() {
+  const reduceMotion = useReducedMotion();
+  const shown = useSharedValue(0);
+  useEffect(() => {
+    shown.value = withSpring(1, ENTRANCE_SPRING);
+  }, [shown]);
+  return useAnimatedStyle(() => ({
+    opacity: interpolate(shown.value, [0, 0.7], [0, 1], 'clamp'),
+    transform: [{ translateY: reduceMotion ? 0 : (1 - shown.value) * ENTRANCE_RISE }],
+  }));
 }
 
 /** One word of the note, fading from grey to dark as the edge reaches it. */

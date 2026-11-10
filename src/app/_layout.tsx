@@ -19,7 +19,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { StyleSheet, useColorScheme, View } from 'react-native';
-import Animated, { FadeOut } from 'react-native-reanimated';
+import Animated, { Easing, FadeOut } from 'react-native-reanimated';
 
 import { FirstOpenSounds } from '@/components/first-open-sounds';
 import { LaunchScreen } from '@/components/launch-screen';
@@ -82,7 +82,9 @@ function AppStack() {
         </Stack>
       )}
       {!ready && (
-        <Animated.View style={StyleSheet.absoluteFill} exiting={FadeOut.duration(300)}>
+        <Animated.View
+          style={StyleSheet.absoluteFill}
+          exiting={FadeOut.duration(600).easing(Easing.out(Easing.quad))}>
           {/* Ours is drawn identically underneath, so hiding the phone's
               launch screen is seamless. */}
           <LaunchScreen onLayout={() => SplashScreen.hideAsync()} />
