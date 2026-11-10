@@ -1,20 +1,20 @@
 /**
  * Runs the intro's reading animation (rules in reading-reveal.ts).
  * Returns the words and how many have turned dark so far.
+ *
+ * It plays even with the phone's "Reduce Motion" setting on: nothing
+ * moves, the words only change colour.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { useReducedMotion } from 'react-native-reanimated';
 
 import type { IntroPiece } from '@/content/intro';
 import { splitWords, START_DELAY_MS, wordDuration } from '@/logic/reading-reveal';
 
 export function useReadingReveal(pieces: IntroPiece[]) {
-  const reduceMotion = useReducedMotion();
   const { words, startsRead } = useMemo(() => splitWords(pieces), [pieces]);
   const [read, setRead] = useState(startsRead);
 
   useEffect(() => {
-    if (reduceMotion) return;
     let current = startsRead;
     let timer: ReturnType<typeof setTimeout>;
     const step = () => {
@@ -24,8 +24,7 @@ export function useReadingReveal(pieces: IntroPiece[]) {
     };
     timer = setTimeout(step, START_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [reduceMotion, words, startsRead]);
+  }, [words, startsRead]);
 
-  // With Reduce Motion on, everything is dark straight away.
-  return { words, read: reduceMotion ? words.length : read };
+  return { words, read };
 }

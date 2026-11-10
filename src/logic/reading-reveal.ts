@@ -7,7 +7,7 @@
  * - It slows slightly at commas and full stops, like reading aloud.
  * - The newest few words are in between grey and dark, so the edge looks
  *   soft and moving rather than jumping word to word.
- * - With "Reduce Motion" on, everything is dark straight away.
+ * - It plays even with "Reduce Motion" on: nothing moves, only colour changes.
  *
  * These are the rules; use-reading-reveal.ts runs them on screen.
  */

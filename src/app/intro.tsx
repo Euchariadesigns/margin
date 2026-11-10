@@ -40,14 +40,16 @@ export default function IntroScreen() {
     <PaperBackground>
       {/* The paper is always light, so the clock and battery stay dark. */}
       <StatusBar style="dark" />
-      {/* Icon, title, card and button stay together as one group, centred
-          on the screen like the Figma frame. If the card doesn't fit (small
+      {/* Laid out like the Figma frame. Phones taller than the design share
+          the extra space evenly: above the icon, between the card and the
+          button, and below the button. If the card doesn't fit (small
           phones), it scrolls and the button stays at the bottom. */}
       <View
         style={[
           styles.group,
           { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) + 7 },
         ]}>
+        <View style={styles.spacer} />
         <ScrollView
           ref={scrollRef}
           style={styles.scroll}
@@ -84,6 +86,7 @@ export default function IntroScreen() {
           </View>
         </ScrollView>
 
+        <View style={[styles.spacer, styles.cardToButton]} />
         <View style={styles.footer}>
           <Pressable
             onPress={finishIntro}
@@ -92,6 +95,7 @@ export default function IntroScreen() {
             <Text style={styles.buttonLabel}>{introButton}</Text>
           </Pressable>
         </View>
+        <View style={styles.spacer} />
       </View>
     </PaperBackground>
   );
@@ -152,10 +156,12 @@ function useFollowReading(words: { text: string }[], read: number) {
 }
 
 const styles = StyleSheet.create({
-  group: { flex: 1, justifyContent: 'center' },
+  group: { flex: 1 },
+  spacer: { flexGrow: 1 },
+  cardToButton: { minHeight: 20 },
   // Only as tall as the content, but shrinks to fit if the screen is short.
   scroll: { flexGrow: 0, flexShrink: 1 },
-  content: { paddingHorizontal: 21, paddingBottom: 20, gap: 24 },
+  content: { paddingHorizontal: 21, gap: 24 },
   header: { alignItems: 'center', gap: 16 },
   title: {
     ...rounded('semibold'),

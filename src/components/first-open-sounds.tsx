@@ -1,6 +1,7 @@
 /**
  * The two sounds on Margin's very first open (never again after that):
- * - a soft pencil writing on paper while the notebook bounces;
+ * - a few soft piano notes while the notebook bounces (calm, like music
+ *   for quiet writing);
  * - a paper tear as the launch screen fades to reveal the intro.
  *
  * They follow the phone's silent switch (no sound when it's on silent)
@@ -14,15 +15,15 @@ import { useEffect } from 'react';
 setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {});
 
 export function FirstOpenSounds({ revealing }: { revealing: boolean }) {
-  const writing = useAudioPlayer(require('@/assets/sounds/launch-writing.m4a'));
+  const piano = useAudioPlayer(require('@/assets/sounds/launch-piano.m4a'));
   const tear = useAudioPlayer(require('@/assets/sounds/intro-tear.m4a'));
-  const writingLoaded = useAudioPlayerStatus(writing).isLoaded;
+  const pianoLoaded = useAudioPlayerStatus(piano).isLoaded;
   const tearLoaded = useAudioPlayerStatus(tear).isLoaded;
 
-  // Writing plays with the launch screen (skipped if it loads too late).
+  // The piano plays with the launch screen (skipped if it loads too late).
   useEffect(() => {
-    if (writingLoaded && !revealing) writing.play();
-  }, [writing, writingLoaded, revealing]);
+    if (pianoLoaded && !revealing) piano.play();
+  }, [piano, pianoLoaded, revealing]);
 
   // The tear plays as the launch screen starts to fade.
   useEffect(() => {

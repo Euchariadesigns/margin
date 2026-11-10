@@ -10,7 +10,7 @@
  * launch screen, then ours with the paper texture) until the fonts are
  * loaded and we know whether to show the intro (and for at least a
  * second, so it's actually seen). Then it fades away.
- * On the very first open only, a pencil sound plays, then a paper tear as
+ * On the very first open only, soft piano notes play, then a paper tear as
  * it fades to reveal the intro.
  */
 import { useFonts } from 'expo-font';
@@ -31,7 +31,7 @@ import { fontsToLoad } from '@/theme/fonts';
 
 /** The notebook stays on screen at least this long, so it's actually seen. */
 const LAUNCH_MIN_MS = 1000;
-/** A little longer on the very first open, to let the writing sound play. */
+/** A little longer on the very first open, to let the piano start. */
 const FIRST_OPEN_MIN_MS = 1500;
 
 SplashScreen.preventAutoHideAsync();

@@ -1,8 +1,10 @@
 Sounds played on Margin's very first open. Free to use, no credit required.
 
-launch-writing.m4a  from "Pencil scratchings" by gypsygirl, Wikimedia Commons, public domain
-                    https://commons.wikimedia.org/wiki/File:Pencil_scratchings.ogg
+launch-piano.m4a    a short phrase arranged for Margin from single soft piano notes
+                    recorded by the University of Iowa Electronic Music Studios,
+                    free for any project without restrictions
+                    https://theremin.music.uiowa.edu/MIS.html
 intro-tear.m4a      from "Various Paper Sound Effects" by Luckius, OpenGameArt.org, CC0
                     https://opengameart.org/content/various-paper-sound-effects
 
-Both were cut short, faded and made quieter for the app.
+Both were cut, faded and made quieter for the app.
