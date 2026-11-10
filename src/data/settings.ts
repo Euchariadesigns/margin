@@ -1,5 +1,6 @@
 /**
- * Small app settings stored on the phone: the daily reminder.
+ * Small app settings stored on the phone: the daily reminder and
+ * whether the welcome intro has been seen.
  */
 import type { SQLiteDatabase } from 'expo-sqlite';
 
@@ -7,6 +8,7 @@ export type ReminderTime = { hour: number; minute: number };
 
 const REMINDER_TIME = 'reminder_time'; // 'HH:MM', or missing when off
 const REMINDER_PROMPTED = 'reminder_prompted'; // '1' once we've offered it
+const INTRO_SEEN = 'intro_seen'; // '1' once they've tapped Day 1
 
 async function get(db: SQLiteDatabase, key: string): Promise<string | null> {
   const row = await db.getFirstAsync<{ value: string }>(
@@ -33,7 +35,10 @@ export async function getReminderTime(db: SQLiteDatabase): Promise<ReminderTime 
 }
 
 /** Sets the daily reminder time, or turns reminders off with null. */
-export async function setReminderTime(db: SQLiteDatabase, time: ReminderTime | null): Promise<void> {
+export async function setReminderTime(
+  db: SQLiteDatabase,
+  time: ReminderTime | null,
+): Promise<void> {
   if (!time) return remove(db, REMINDER_TIME);
   const hh = String(time.hour).padStart(2, '0');
   const mm = String(time.minute).padStart(2, '0');
@@ -53,4 +58,18 @@ export async function markReminderOffered(db: SQLiteDatabase): Promise<void> {
 export async function resetReminderSettings(db: SQLiteDatabase): Promise<void> {
   await remove(db, REMINDER_TIME);
   await remove(db, REMINDER_PROMPTED);
+}
+
+/** Whether they've finished the welcome intro (tapped Day 1). */
+export async function hasSeenIntro(db: SQLiteDatabase): Promise<boolean> {
+  return (await get(db, INTRO_SEEN)) === '1';
+}
+
+export async function markIntroSeen(db: SQLiteDatabase): Promise<void> {
+  await set(db, INTRO_SEEN, '1');
+}
+
+/** TESTING ONLY: forget the intro was seen, so it shows again. */
+export async function resetIntro(db: SQLiteDatabase): Promise<void> {
+  await remove(db, INTRO_SEEN);
 }

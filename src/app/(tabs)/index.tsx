@@ -75,7 +75,10 @@ export default function PracticeScreen() {
         )}
 
         {stage.stage === 'timeUp' && (
-          <Button title="Start writing" onPress={actions.startWriting} />
+          <>
+            <PlainTitle>Go start writing.</PlainTitle>
+            <Button title="Start writing" onPress={actions.startWriting} />
+          </>
         )}
 
         {stage.stage === 'writing' && !capturing && (

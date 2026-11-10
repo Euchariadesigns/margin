@@ -1,7 +1,7 @@
 /**
  * Margin's alerts, sent even if the user is in another app or the phone
  * is locked:
- * - "Time to write", when the thinking timer ends.
+ * - "Go start writing", when the thinking timer ends.
  * - The daily reminder, at the time the user chose.
  * - "Your week in Margin", on Monday mornings.
  *
@@ -112,7 +112,7 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   }
 }
 
-/** Schedules "Time to write" for when thinking ends. Never throws. */
+/** Schedules "Go start writing" for when thinking ends. Never throws. */
 export async function scheduleThinkingDoneAlert(at: Date): Promise<void> {
   try {
     await cancelThinkingDoneAlert();
@@ -120,8 +120,8 @@ export async function scheduleThinkingDoneAlert(at: Date): Promise<void> {
       identifier: THINKING_DONE_ID,
       // PLACEHOLDER COPY: to be refined with the designs.
       content: {
-        title: 'Time to write',
-        body: 'Your thinking time is over. Open your notebook and start writing.',
+        title: 'Go start writing',
+        body: 'Your thinking time is over. Open your notebook and write.',
         data: { url: '/' }, // tapping it opens Practice
       },
       trigger: {
@@ -135,7 +135,7 @@ export async function scheduleThinkingDoneAlert(at: Date): Promise<void> {
   }
 }
 
-/** Cancels a pending "Time to write" alert, if any. Never throws. */
+/** Cancels a pending "Go start writing" alert, if any. Never throws. */
 export async function cancelThinkingDoneAlert(): Promise<void> {
   try {
     await Notifications.cancelScheduledNotificationAsync(THINKING_DONE_ID);

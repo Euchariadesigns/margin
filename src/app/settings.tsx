@@ -1,15 +1,16 @@
 /**
- * Settings: the daily reminder.
+ * Settings: the daily reminder, and sharing Margin.
  * TEMPORARY plain screen and PLACEHOLDER COPY until the designs arrive.
  */
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { Switch, View, StyleSheet } from 'react-native';
+import { Button, Switch, View, StyleSheet } from 'react-native';
 
 import { PlainScreen, PlainText } from '@/components/plain-screen';
 import { TimeField } from '@/components/time-field';
 import { getReminderTime, setReminderTime, type ReminderTime } from '@/data/settings';
 import { ensureNotificationPermission } from '@/lib/notifications';
+import { shareMargin } from '@/lib/share';
 import { syncReminders } from '@/logic/reminders';
 import { space } from '@/theme/tokens';
 
@@ -45,6 +46,8 @@ export default function SettingsScreen() {
       </View>
       {time && <TimeField value={time} onChange={update} />}
       <PlainText>No reminder is sent on days you’ve already practiced.</PlainText>
+
+      <Button title="Share Margin" onPress={shareMargin} />
     </PlainScreen>
   );
 }

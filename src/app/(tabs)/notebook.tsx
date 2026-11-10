@@ -13,6 +13,7 @@ import { PlainScreen, PlainText, PlainTitle } from '@/components/plain-screen';
 import { deleteAllPhotos, photoUri } from '@/data/photos';
 import { deleteAllSessions, listSessions, type SavedSession } from '@/data/sessions';
 import { resetReminderSettings } from '@/data/settings';
+import { useIntroGate } from '@/logic/intro-gate';
 import { syncReminders } from '@/logic/reminders';
 import { localDayKey } from '@/lib/dates';
 import { dateFromDayKey, groupByWeek, weekRelation, weekStartKey, type Week } from '@/logic/weeks';
@@ -33,6 +34,7 @@ function weekTitle(week: Week, today: string): string {
 export default function NotebookScreen() {
   const db = useSQLiteContext();
   const [sessions, setSessions] = useState<SavedSession[]>([]);
+  const { replayIntro } = useIntroGate();
 
   const reload = useCallback(() => {
     listSessions(db).then(setSessions);
@@ -42,14 +44,14 @@ export default function NotebookScreen() {
   useFocusEffect(reload);
 
   // TEMPORARY test helper (only while developing): wipes saved sessions,
-  // their photos and reminder settings, so everything (progression, the
-  // first-session reminder offer) can be tried again from the start.
+  // their photos and reminder settings, and shows the welcome intro again,
+  // so the whole first-time experience can be tried again from the start.
   async function deleteTestSessions() {
     await deleteAllSessions(db);
     deleteAllPhotos();
     await resetReminderSettings(db);
     await syncReminders(db);
-    reload();
+    await replayIntro();
   }
 
   const today = localDayKey();
@@ -62,7 +64,7 @@ export default function NotebookScreen() {
   return (
     <PlainScreen>
       <PlainTitle>Notebook</PlainTitle>
-      {__DEV__ && <Button title="Delete all sessions (test)" onPress={deleteTestSessions} />}
+      {__DEV__ && <Button title="Start over as a new user (test)" onPress={deleteTestSessions} />}
       <ScrollView contentContainerStyle={styles.list}>
         {weeks.map((week) => (
           <View key={week.weekStart} style={styles.week}>

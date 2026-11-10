@@ -1,6 +1,6 @@
 /**
  * When the user taps one of Margin's alerts, open the right screen:
- * "Time to write" opens Practice, "Your week in Margin" opens Notebook.
+ * "Go start writing" opens Practice, "Your week in Margin" opens Notebook.
  * Works whether the app was closed or already open.
  */
 import * as Notifications from 'expo-notifications';
