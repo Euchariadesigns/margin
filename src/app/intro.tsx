@@ -40,49 +40,58 @@ export default function IntroScreen() {
     <PaperBackground>
       {/* The paper is always light, so the clock and battery stay dark. */}
       <StatusBar style="dark" />
-      <ScrollView
-        ref={scrollRef}
-        style={styles.scroll}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 8 }]}
-        showsVerticalScrollIndicator={false}
-        {...scrollProps}>
-        <View style={styles.header}>
-          <NotebookIcon size={ICON_SIZE} />
-          <Text style={styles.title} accessibilityRole="header">
-            {introTitle}
-          </Text>
-        </View>
-
-        <View style={styles.card} onLayout={onCardLayout}>
-          <Text style={styles.body} onTextLayout={onTextLayout}>
-            {words.map((word, i) => (
-              <Text
-                key={i}
-                style={{
-                  color: word.accent
-                    ? brand.accent
-                    : mix(brand.inkSoft, brand.ink, darkness(i, read)),
-                }}>
-                {word.text}
-              </Text>
-            ))}
-          </Text>
-
-          <View style={styles.signatureRow}>
-            <Squiggle />
-            <Text style={[styles.signature, handwriting]}>{introSignature}</Text>
-            <Squiggle />
+      {/* Icon, title, card and button stay together as one group, centred
+          on the screen like the Figma frame. If the card doesn't fit (small
+          phones), it scrolls and the button stays at the bottom. */}
+      <View
+        style={[
+          styles.group,
+          { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) + 7 },
+        ]}>
+        <ScrollView
+          ref={scrollRef}
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          {...scrollProps}>
+          <View style={styles.header}>
+            <NotebookIcon size={ICON_SIZE} />
+            <Text style={styles.title} accessibilityRole="header">
+              {introTitle}
+            </Text>
           </View>
-        </View>
-      </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 7 }]}>
-        <Pressable
-          onPress={finishIntro}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}>
-          <Text style={styles.buttonLabel}>{introButton}</Text>
-        </Pressable>
+          <View style={styles.card} onLayout={onCardLayout}>
+            <Text style={styles.body} onTextLayout={onTextLayout}>
+              {words.map((word, i) => (
+                <Text
+                  key={i}
+                  style={{
+                    color: word.accent
+                      ? brand.accent
+                      : mix(brand.inkSoft, brand.ink, darkness(i, read)),
+                  }}>
+                  {word.text}
+                </Text>
+              ))}
+            </Text>
+
+            <View style={styles.signatureRow}>
+              <Squiggle />
+              <Text style={[styles.signature, handwriting]}>{introSignature}</Text>
+              <Squiggle />
+            </View>
+          </View>
+        </ScrollView>
+
+        <View style={styles.footer}>
+          <Pressable
+            onPress={finishIntro}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}>
+            <Text style={styles.buttonLabel}>{introButton}</Text>
+          </Pressable>
+        </View>
       </View>
     </PaperBackground>
   );
@@ -143,7 +152,9 @@ function useFollowReading(words: { text: string }[], read: number) {
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1 },
+  group: { flex: 1, justifyContent: 'center' },
+  // Only as tall as the content, but shrinks to fit if the screen is short.
+  scroll: { flexGrow: 0, flexShrink: 1 },
   content: { paddingHorizontal: 21, paddingBottom: 20, gap: 24 },
   header: { alignItems: 'center', gap: 16 },
   title: {

@@ -8,12 +8,14 @@
  *
  * On launch, the blue notebook stays on screen (first the phone's own
  * launch screen, then ours with the paper texture) until the fonts are
- * loaded and we know whether to show the intro. Then it fades away.
+ * loaded and we know whether to show the intro (and for at least a
+ * second, so it's actually seen). Then it fades away.
  */
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider } from 'expo-sqlite';
+import { useEffect, useState } from 'react';
 import { StyleSheet, useColorScheme, View } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
 
@@ -23,6 +25,9 @@ import { setUpNotifications } from '@/lib/notifications';
 import { useNotificationNavigation } from '@/lib/use-notification-navigation';
 import { IntroGateProvider, useIntroGate } from '@/logic/intro-gate';
 import { fontsToLoad } from '@/theme/fonts';
+
+/** The notebook stays on screen at least this long, so it's actually seen. */
+const LAUNCH_MIN_MS = 1000;
 
 SplashScreen.preventAutoHideAsync();
 setUpNotifications();
@@ -45,7 +50,12 @@ function AppStack() {
   const { introSeen } = useIntroGate();
   const [fontsLoaded, fontError] = useFonts(fontsToLoad);
   // If a font fails to load, carry on with the phone's default font.
-  const ready = introSeen !== null && (fontsLoaded || fontError !== null);
+  const [shownLongEnough, setShownLongEnough] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setShownLongEnough(true), LAUNCH_MIN_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  const ready = shownLongEnough && introSeen !== null && (fontsLoaded || fontError !== null);
 
   return (
     <View style={styles.fill}>
