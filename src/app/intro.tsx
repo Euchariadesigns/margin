@@ -4,7 +4,7 @@
  *
  * - The founder's note sits in a white card on the paper background.
  * - Reading animation: the opening words are dark, the rest grey. The dark
- *   part moves forward word by word at reading pace (see reading-reveal).
+ *   part glides forward on a soft spring at a calm pace (see reading-reveal).
  * - On small phones the card scrolls, and follows the dark part down,
  *   unless they've scrolled it themselves.
  * - "Get started" is always there at the bottom and can be tapped any time.
@@ -12,13 +12,25 @@
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, type ComponentRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type TextLayoutEvent } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
+import Animated, {
+  interpolateColor,
+  useAnimatedStyle,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NotebookIcon, PaperBackground } from '@/components/paper-background';
 import { introButton, introSignature, introText, introTitle } from '@/content/intro';
 import { useIntroGate } from '@/logic/intro-gate';
-import { darkness, mix } from '@/logic/reading-reveal';
+import { darkness, type Word } from '@/logic/reading-reveal';
 import { useReadingReveal } from '@/logic/use-reading-reveal';
 import { handwriting, rounded } from '@/theme/fonts';
 import { brand } from '@/theme/tokens';
@@ -28,13 +40,12 @@ const ICON_SIZE = 49;
 const CARD_PADDING = 16;
 const SQUIGGLE = { width: 9.76, height: 2.89 };
 
-type TextLine = TextLayoutEvent['nativeEvent']['lines'][number];
-
 export default function IntroScreen() {
   const insets = useSafeAreaInsets();
   const { finishIntro } = useIntroGate();
-  const { words, read } = useReadingReveal(introText);
-  const { scrollRef, scrollProps, onCardLayout, onTextLayout } = useFollowReading(words, read);
+  const { words, progress, read } = useReadingReveal(introText);
+  const { scrollRef, scrollProps, onCardLayout, onWordLayout } = useFollowReading(read);
+  const fullText = words.map((w) => w.text).join('');
 
   return (
     <PaperBackground>
@@ -64,19 +75,19 @@ export default function IntroScreen() {
           </View>
 
           <View style={styles.card} onLayout={onCardLayout}>
-            <Text style={styles.body} onTextLayout={onTextLayout}>
+            {/* One word per piece, so each can fade on its own. Screen
+                readers still read it as one paragraph. */}
+            <View style={styles.words} accessible accessibilityLabel={fullText}>
               {words.map((word, i) => (
-                <Text
+                <ReadingWord
                   key={i}
-                  style={{
-                    color: word.accent
-                      ? brand.accent
-                      : mix(brand.inkSoft, brand.ink, darkness(i, read)),
-                  }}>
-                  {word.text}
-                </Text>
+                  word={word}
+                  index={i}
+                  progress={progress}
+                  onLayout={(e) => onWordLayout(i, e)}
+                />
               ))}
-            </Text>
+            </View>
 
             <View style={styles.signatureRow}>
               <Squiggle />
@@ -101,6 +112,30 @@ export default function IntroScreen() {
   );
 }
 
+/** One word of the note, fading from grey to dark as the edge reaches it. */
+function ReadingWord({
+  word,
+  index,
+  progress,
+  onLayout,
+}: {
+  word: Word;
+  index: number;
+  progress: SharedValue<number>;
+  onLayout: (e: LayoutChangeEvent) => void;
+}) {
+  const color = useAnimatedStyle(() => ({
+    color: word.accent
+      ? brand.accent
+      : interpolateColor(darkness(index, progress.value), [0, 1], [brand.inkSoft, brand.ink]),
+  }));
+  return (
+    <Animated.Text style={[styles.body, color]} onLayout={onLayout}>
+      {word.text}
+    </Animated.Text>
+  );
+}
+
 function Squiggle() {
   return <Image source={require('@/assets/images/signature-squiggle.svg')} style={SQUIGGLE} />;
 }
@@ -110,27 +145,23 @@ function Squiggle() {
  * reaches the bottom of the visible area, the card scrolls up gently.
  * Stops following as soon as they scroll themselves.
  */
-function useFollowReading(words: { text: string }[], read: number) {
+function useFollowReading(read: number) {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const userScrolled = useRef(false);
   const scrollY = useRef(0);
   const viewHeight = useRef(0);
   const textTop = useRef(0);
-  const lines = useRef<TextLine[]>([]);
+  const wordBottoms = useRef<number[]>([]);
 
   useEffect(() => {
-    if (userScrolled.current || lines.current.length === 0) return;
-    // Find the line holding the word being read.
-    const offset = words.slice(0, read).reduce((n, w) => n + w.text.length, 0);
-    let chars = 0;
-    const line =
-      lines.current.find((l) => (chars += l.text.length) > offset) ?? lines.current.at(-1)!;
-    const lineBottom = textTop.current + line.y + line.height;
+    const wordBottom = wordBottoms.current[read];
+    if (userScrolled.current || wordBottom === undefined) return;
+    const lineBottom = textTop.current + wordBottom;
     const visibleBottom = scrollY.current + viewHeight.current;
     if (lineBottom > visibleBottom - 24) {
       scrollRef.current?.scrollTo({ y: lineBottom - viewHeight.current * 0.6, animated: true });
     }
-  }, [words, read]);
+  }, [read]);
 
   return {
     scrollRef,
@@ -142,15 +173,16 @@ function useFollowReading(words: { text: string }[], read: number) {
       onScrollBeginDrag: () => {
         userScrolled.current = true;
       },
-      onLayout: (e: { nativeEvent: { layout: { height: number } } }) => {
+      onLayout: (e: LayoutChangeEvent) => {
         viewHeight.current = e.nativeEvent.layout.height;
       },
     },
-    onCardLayout: (e: { nativeEvent: { layout: { y: number } } }) => {
+    onCardLayout: (e: LayoutChangeEvent) => {
       textTop.current = e.nativeEvent.layout.y + CARD_PADDING;
     },
-    onTextLayout: (e: TextLayoutEvent) => {
-      lines.current = e.nativeEvent.lines;
+    onWordLayout: (index: number, e: LayoutChangeEvent) => {
+      const { y, height } = e.nativeEvent.layout;
+      wordBottoms.current[index] = y + height;
     },
   };
 }
@@ -178,6 +210,7 @@ const styles = StyleSheet.create({
     gap: 20,
     boxShadow: '0px 0px 0px 0.61px rgba(0, 0, 0, 0.04)',
   },
+  words: { flexDirection: 'row', flexWrap: 'wrap' },
   body: { ...rounded('medium'), fontSize: 14, lineHeight: 23.8 },
   signatureRow: {
     flexDirection: 'row',
