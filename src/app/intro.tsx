@@ -14,7 +14,7 @@
  */
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -45,6 +45,7 @@ import { brand } from '@/theme/tokens';
 /** Sizes from the Figma design. */
 const ICON_SIZE = 49;
 const CARD_PADDING = 16;
+const BODY_SIZE = 14;
 const SQUIGGLE = { width: 9.76, height: 2.89 };
 
 /**
@@ -60,6 +61,7 @@ export default function IntroScreen() {
   const { words, progress, read } = useReadingReveal(introText);
   const { scrollRef, scrollProps, onCardLayout, onWordLayout } = useFollowReading(read);
   const fullText = words.map((w) => w.text).join('');
+  const spaceWidth = useSpaceWidth();
   const entrance = useEntrance();
 
   return (
@@ -93,7 +95,11 @@ export default function IntroScreen() {
           <View style={styles.card} onLayout={onCardLayout}>
             {/* One word per piece, so each can fade on its own. Screen
                 readers still read it as one paragraph. */}
-            <View style={styles.words} accessible accessibilityLabel={fullText}>
+            <View
+              style={[styles.words, { columnGap: spaceWidth.width }]}
+              accessible
+              accessibilityLabel={fullText}>
+              {spaceWidth.meter}
               {words.map((word, i) => (
                 <ReadingWord
                   key={i}
@@ -141,6 +147,32 @@ function useEntrance() {
   }));
 }
 
+/**
+ * The width of one space in the note's font, measured on the phone.
+ *
+ * Each word is its own piece of text (so it can fade on its own), and
+ * iPhone doesn't count a space at the end of a piece of text. So the
+ * words are drawn without their spaces, and this exact space width is
+ * put between them instead, to match normal text.
+ */
+function useSpaceWidth() {
+  const [withSpace, setWithSpace] = useState<number | null>(null);
+  const [without, setWithout] = useState<number | null>(null);
+  const measured = withSpace !== null && without !== null ? withSpace - without : null;
+  const meter = measured === null && (
+    <View style={styles.meter} pointerEvents="none" importantForAccessibility="no-hide-descendants">
+      <Text style={styles.body} onLayout={(e) => setWithSpace(e.nativeEvent.layout.width)}>
+        {'x x'}
+      </Text>
+      <Text style={styles.body} onLayout={(e) => setWithout(e.nativeEvent.layout.width)}>
+        {'xx'}
+      </Text>
+    </View>
+  );
+  // Until it's measured (a split second), a typical space width.
+  return { width: measured ?? BODY_SIZE * 0.27, meter };
+}
+
 /** One word of the note, fading from grey to dark as the edge reaches it. */
 function ReadingWord({
   word,
@@ -160,7 +192,7 @@ function ReadingWord({
   }));
   return (
     <Animated.Text style={[styles.body, color]} onLayout={onLayout}>
-      {word.text}
+      {word.text.trimEnd()}
     </Animated.Text>
   );
 }
@@ -240,7 +272,8 @@ const styles = StyleSheet.create({
     boxShadow: '0px 0px 0px 0.61px rgba(0, 0, 0, 0.04)',
   },
   words: { flexDirection: 'row', flexWrap: 'wrap' },
-  body: { ...rounded('medium'), fontSize: 14, lineHeight: 23.8 },
+  meter: { position: 'absolute', opacity: 0, alignItems: 'flex-start' },
+  body: { ...rounded('medium'), fontSize: BODY_SIZE, lineHeight: 23.8 },
   signatureRow: {
     flexDirection: 'row',
     alignItems: 'center',
