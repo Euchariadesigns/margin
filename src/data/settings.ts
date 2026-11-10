@@ -8,7 +8,7 @@ export type ReminderTime = { hour: number; minute: number };
 
 const REMINDER_TIME = 'reminder_time'; // 'HH:MM', or missing when off
 const REMINDER_PROMPTED = 'reminder_prompted'; // '1' once we've offered it
-const INTRO_SEEN = 'intro_seen'; // '1' once they've tapped Day 1
+const INTRO_SEEN = 'intro_seen'; // '1' once they've tapped "Get started"
 
 async function get(db: SQLiteDatabase, key: string): Promise<string | null> {
   const row = await db.getFirstAsync<{ value: string }>(
@@ -60,7 +60,7 @@ export async function resetReminderSettings(db: SQLiteDatabase): Promise<void> {
   await remove(db, REMINDER_PROMPTED);
 }
 
-/** Whether they've finished the welcome intro (tapped Day 1). */
+/** Whether they've finished the welcome intro (tapped "Get started"). */
 export async function hasSeenIntro(db: SQLiteDatabase): Promise<boolean> {
   return (await get(db, INTRO_SEEN)) === '1';
 }

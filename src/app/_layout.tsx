@@ -4,17 +4,27 @@
  * - "(tabs)" holds the two main areas: Practice and Notebook.
  * - "settings" is the small settings view, opened on top of the tabs.
  * - "intro" is the welcome write-up, available only until it's been seen.
- *   Once they tap Day 1, the app switches to the tabs for good.
+ *   Once they tap "Get started", the app switches to the tabs for good.
+ *
+ * On launch, the blue notebook stays on screen (first the phone's own
+ * launch screen, then ours with the paper texture) until the fonts are
+ * loaded and we know whether to show the intro. Then it fades away.
  */
+import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider } from 'expo-sqlite';
-import { useColorScheme } from 'react-native';
+import { StyleSheet, useColorScheme, View } from 'react-native';
+import Animated, { FadeOut } from 'react-native-reanimated';
 
+import { LaunchScreen } from '@/components/launch-screen';
 import { DATABASE_NAME, migrateDatabase } from '@/data/database';
 import { setUpNotifications } from '@/lib/notifications';
 import { useNotificationNavigation } from '@/lib/use-notification-navigation';
 import { IntroGateProvider, useIntroGate } from '@/logic/intro-gate';
+import { fontsToLoad } from '@/theme/fonts';
 
+SplashScreen.preventAutoHideAsync();
 setUpNotifications();
 
 export default function RootLayout() {
@@ -33,18 +43,34 @@ export default function RootLayout() {
 
 function AppStack() {
   const { introSeen } = useIntroGate();
-  // Still checking (a split second on launch): show nothing yet, so the
-  // intro doesn't flash for people who've already seen it.
-  if (introSeen === null) return null;
+  const [fontsLoaded, fontError] = useFonts(fontsToLoad);
+  // If a font fails to load, carry on with the phone's default font.
+  const ready = introSeen !== null && (fontsLoaded || fontError !== null);
+
   return (
-    <Stack>
-      <Stack.Protected guard={!introSeen}>
-        <Stack.Screen name="intro" options={{ headerShown: false }} />
-      </Stack.Protected>
-      <Stack.Protected guard={introSeen}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-      </Stack.Protected>
-    </Stack>
+    <View style={styles.fill}>
+      {ready && (
+        <Stack>
+          <Stack.Protected guard={!introSeen}>
+            <Stack.Screen name="intro" options={{ headerShown: false }} />
+          </Stack.Protected>
+          <Stack.Protected guard={introSeen}>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+          </Stack.Protected>
+        </Stack>
+      )}
+      {!ready && (
+        <Animated.View style={StyleSheet.absoluteFill} exiting={FadeOut.duration(300)}>
+          {/* Ours is drawn identically underneath, so hiding the phone's
+              launch screen is seamless. */}
+          <LaunchScreen onLayout={() => SplashScreen.hideAsync()} />
+        </Animated.View>
+      )}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+});

@@ -1,1 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E2E2E"/><stop offset="1" stop-color="#262626"/></linearGradient></defs><rect width="1024" height="1024" fill="url(#bg)"/><g transform="translate(276.94 -7.20) scale(1.29153)"><path d="M0 514 V438 A72 72 0 0 1 144 438 V514 M144 438 A72 72 0 0 1 288 438 V514" fill="none" stroke="#F5F3EF" stroke-width="80" stroke-linecap="round" stroke-linejoin="round"/><circle cx="364.0" cy="290.0" r="40.0" fill="#E07A5F"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs><filter id="pageShadow" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="1.744" stdDeviation="6.98" flood-color="rgb(2,62,128)" flood-opacity="0.46"/></filter><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.1"/></linearGradient><clipPath id="tile"><rect width="87.209" height="87.209"/></clipPath></defs><g transform="translate(0.000 0.000) scale(11.74191)"><g clip-path="url(#tile)"><rect x="-200" y="-200" width="487.209" height="487.209" fill="#007AFF"/><rect x="-200" y="0" width="487.209" height="87.209" fill="url(#fade)"/><g transform="rotate(-7.56 55.080999999999996 24.101)" opacity="1" filter="url(#pageShadow)"><rect x="11.476499999999994" y="-19.503500000000003" width="87.209" height="87.209" rx="9.18" fill="#6BB1FE"/></g><g transform="rotate(-8 64.259 9.179000000000002)" opacity="0.4" filter="url(#pageShadow)"><rect x="20.6545" y="-34.4255" width="87.209" height="87.209" rx="9.18" fill="#FAFCFF"/></g><g transform="rotate(-8 64.255 9.1785) translate(21.797999999999995 -26.395778300000003)">
+<g id="Frame 38">
+<g id="Line 44">
+<line x1="7.91629e-05" y1="0.573745" x2="84.9144" y2="0.573746" stroke-width="1.14749" stroke="#007AFF"/>
+</g>
+<g id="Line 45">
+<line x1="7.91629e-05" y1="14.3436" x2="84.9144" y2="14.3436" stroke-width="1.14749" stroke="#007AFF"/>
+</g>
+<g id="Line 49">
+<line x1="7.91629e-05" y1="28.1135" x2="84.9144" y2="28.1135" stroke-width="1.14749" stroke="#007AFF"/>
+</g>
+<g id="Line 46">
+<line x1="7.91629e-05" y1="41.8834" x2="84.9144" y2="41.8834" stroke-width="1.14749" stroke="#007AFF"/>
+</g>
+<g id="Line 47">
+<line x1="3.70684e-09" y1="55.6535" x2="84.9143" y2="55.6535" stroke-width="1.14749" stroke="#007AFF"/>
+</g>
+<g id="Line 48">
+<line x1="7.91629e-05" y1="69.4232" x2="84.9144" y2="69.4232" stroke-width="1.14749" stroke="#007AFF"/>
+</g>
+</g>
+
+</g></g></g></svg>

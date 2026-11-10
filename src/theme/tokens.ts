@@ -5,9 +5,22 @@
  * directly. When the Figma variables are ready, they replace the values
  * below, and the whole app updates together.
  *
- * TEMPORARY: these are plain black/white placeholders, not a design.
+ * `brand` holds the real values from the Figma design. `palettes` below
+ * are still plain placeholders for screens not designed yet.
  */
 import { useColorScheme } from 'react-native';
+
+/** Colours from the Figma design (intro and launch screens). */
+export const brand = {
+  paper: '#FBFBFB', // screen background, under the paper texture
+  card: '#FFFFFF',
+  ink: '#242424', // main text, and text that's been read
+  inkSoft: '#8E8E93', // text not read yet
+  accent: '#B4CF03', // lime: the word "Margin"
+  buttonTop: '#2E2E2E', // button: black, fading slightly darker downwards
+  buttonBottom: '#262626',
+  onButton: '#FFFFFF',
+} as const;
 
 export type Palette = {
   background: string;

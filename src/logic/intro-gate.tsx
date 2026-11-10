@@ -1,7 +1,7 @@
 /**
  * Remembers whether the welcome intro has been seen, so the app can show
  * it only on the very first open. The root layout uses `introSeen` to
- * decide which screens are available; the intro's Day 1 button calls
+ * decide which screens are available; the intro's "Get started" button calls
  * `finishIntro`.
  */
 import { useSQLiteContext } from 'expo-sqlite';

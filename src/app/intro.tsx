@@ -1,126 +1,191 @@
 /**
- * The welcome intro, shown only the first time Margin is opened.
- * Each paragraph is revealed as it scrolls into view; Day 1 is revealed
- * last and leads to Practice with the first prompt.
+ * The welcome intro, shown only the first time Margin is opened
+ * (Figma: "intro page").
  *
- * TEMPORARY plain screen: the reveal here is a simple fade. The real look
- * and motion will follow the Figma design. Behaviour that stays:
- * - lines are revealed as they scroll into view, and stay revealed;
- * - with "Reduce Motion" on, everything is simply shown, no animation;
- * - extra space at the top and bottom so there's always something to
- *   scroll, even on tall phones.
+ * - The founder's note sits in a white card on the paper background.
+ * - Reading animation: the opening words are dark, the rest grey. The dark
+ *   part moves forward word by word at reading pace (see reading-reveal).
+ * - On small phones the card scrolls, and follows the dark part down,
+ *   unless they've scrolled it themselves.
+ * - "Get started" is always there at the bottom and can be tapped any time.
  */
-import { Button, StyleSheet, useWindowDimensions, View, type ViewProps } from 'react-native';
-import Animated, {
-  Extrapolation,
-  interpolate,
-  useAnimatedReaction,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  type SharedValue,
-} from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image } from 'expo-image';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useRef, type ComponentRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, type TextLayoutEvent } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PlainText, PlainTitle } from '@/components/plain-screen';
-import {
-  introButton,
-  introParagraphs,
-  introScrollHint,
-  introSignature,
-  introTitle,
-} from '@/content/intro';
+import { NotebookIcon, PaperBackground } from '@/components/paper-background';
+import { introButton, introSignature, introText, introTitle } from '@/content/intro';
 import { useIntroGate } from '@/logic/intro-gate';
-import { space, useColors } from '@/theme/tokens';
+import { darkness, mix } from '@/logic/reading-reveal';
+import { useReadingReveal } from '@/logic/use-reading-reveal';
+import { handwriting, rounded } from '@/theme/fonts';
+import { brand } from '@/theme/tokens';
 
-/** Where on screen a line starts appearing, and where it's fully shown (0 = top, 1 = bottom). */
-const REVEAL_START = 0.9;
-const REVEAL_END = 0.6;
+/** Sizes from the Figma design. */
+const ICON_SIZE = 49;
+const CARD_PADDING = 16;
+const SQUIGGLE = { width: 9.76, height: 2.89 };
+
+type TextLine = TextLayoutEvent['nativeEvent']['lines'][number];
 
 export default function IntroScreen() {
-  const colors = useColors();
-  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const { finishIntro } = useIntroGate();
-  const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((event) => {
-    scrollY.value = event.contentOffset.y;
-  });
+  const { words, read } = useReadingReveal(introText);
+  const { scrollRef, scrollProps, onCardLayout, onTextLayout } = useFollowReading(words, read);
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <Animated.ScrollView
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        contentContainerStyle={[styles.content, { paddingBottom: height * 0.45 }]}>
-        {/* The opening fills most of the screen, so the rest starts below
-            and gets revealed as they scroll. */}
-        <View style={[styles.opening, { minHeight: height * 0.75 }]}>
-          <PlainTitle>{introTitle}</PlainTitle>
-          <PlainText>{introScrollHint} ↓</PlainText>
+    <PaperBackground>
+      {/* The paper is always light, so the clock and battery stay dark. */}
+      <StatusBar style="dark" />
+      <ScrollView
+        ref={scrollRef}
+        style={styles.scroll}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 8 }]}
+        showsVerticalScrollIndicator={false}
+        {...scrollProps}>
+        <View style={styles.header}>
+          <NotebookIcon size={ICON_SIZE} />
+          <Text style={styles.title} accessibilityRole="header">
+            {introTitle}
+          </Text>
         </View>
 
-        {introParagraphs.map((paragraph) => (
-          <Reveal key={paragraph} scrollY={scrollY} screenHeight={height}>
-            <PlainText>{paragraph}</PlainText>
-          </Reveal>
-        ))}
+        <View style={styles.card} onLayout={onCardLayout}>
+          <Text style={styles.body} onTextLayout={onTextLayout}>
+            {words.map((word, i) => (
+              <Text
+                key={i}
+                style={{
+                  color: word.accent
+                    ? brand.accent
+                    : mix(brand.inkSoft, brand.ink, darkness(i, read)),
+                }}>
+                {word.text}
+              </Text>
+            ))}
+          </Text>
 
-        <Reveal scrollY={scrollY} screenHeight={height}>
-          <PlainText>{introSignature}</PlainText>
-        </Reveal>
+          <View style={styles.signatureRow}>
+            <Squiggle />
+            <Text style={[styles.signature, handwriting]}>{introSignature}</Text>
+            <Squiggle />
+          </View>
+        </View>
+      </ScrollView>
 
-        <Reveal scrollY={scrollY} screenHeight={height}>
-          <Button title={introButton} onPress={finishIntro} />
-        </Reveal>
-      </Animated.ScrollView>
-    </SafeAreaView>
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 7 }]}>
+        <Pressable
+          onPress={finishIntro}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}>
+          <Text style={styles.buttonLabel}>{introButton}</Text>
+        </Pressable>
+      </View>
+    </PaperBackground>
   );
 }
 
-type RevealProps = ViewProps & {
-  scrollY: SharedValue<number>;
-  screenHeight: number;
-};
+function Squiggle() {
+  return <Image source={require('@/assets/images/signature-squiggle.svg')} style={SQUIGGLE} />;
+}
 
-/** Fades its content in as it scrolls into view. Stays revealed after. */
-function Reveal({ scrollY, screenHeight, children }: RevealProps) {
-  const reduceMotion = useReducedMotion();
-  const top = useSharedValue(Number.MAX_SAFE_INTEGER); // hidden until measured
-  const shown = useSharedValue(0); // highest reveal reached so far
+/**
+ * Keeps the dark part of the text in view on small phones: when it
+ * reaches the bottom of the visible area, the card scrolls up gently.
+ * Stops following as soon as they scroll themselves.
+ */
+function useFollowReading(words: { text: string }[], read: number) {
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const userScrolled = useRef(false);
+  const scrollY = useRef(0);
+  const viewHeight = useRef(0);
+  const textTop = useRef(0);
+  const lines = useRef<TextLine[]>([]);
 
-  // As they scroll, work out how far into view this line is, and keep
-  // the highest value reached so it never fades back out.
-  useAnimatedReaction(
-    () =>
-      interpolate(
-        top.value - scrollY.value,
-        [screenHeight * REVEAL_START, screenHeight * REVEAL_END],
-        [0, 1],
-        Extrapolation.CLAMP,
-      ),
-    (progress) => {
-      if (progress > shown.value) shown.value = progress;
+  useEffect(() => {
+    if (userScrolled.current || lines.current.length === 0) return;
+    // Find the line holding the word being read.
+    const offset = words.slice(0, read).reduce((n, w) => n + w.text.length, 0);
+    let chars = 0;
+    const line =
+      lines.current.find((l) => (chars += l.text.length) > offset) ?? lines.current.at(-1)!;
+    const lineBottom = textTop.current + line.y + line.height;
+    const visibleBottom = scrollY.current + viewHeight.current;
+    if (lineBottom > visibleBottom - 24) {
+      scrollRef.current?.scrollTo({ y: lineBottom - viewHeight.current * 0.6, animated: true });
+    }
+  }, [words, read]);
+
+  return {
+    scrollRef,
+    scrollProps: {
+      scrollEventThrottle: 16,
+      onScroll: (e: { nativeEvent: { contentOffset: { y: number } } }) => {
+        scrollY.current = e.nativeEvent.contentOffset.y;
+      },
+      onScrollBeginDrag: () => {
+        userScrolled.current = true;
+      },
+      onLayout: (e: { nativeEvent: { layout: { height: number } } }) => {
+        viewHeight.current = e.nativeEvent.layout.height;
+      },
     },
-  );
-
-  const style = useAnimatedStyle(() => ({
-    opacity: reduceMotion ? 1 : shown.value,
-  }));
-
-  return (
-    <Animated.View
-      style={style}
-      onLayout={(event) => {
-        top.value = event.nativeEvent.layout.y;
-      }}>
-      {children}
-    </Animated.View>
-  );
+    onCardLayout: (e: { nativeEvent: { layout: { y: number } } }) => {
+      textTop.current = e.nativeEvent.layout.y + CARD_PADDING;
+    },
+    onTextLayout: (e: TextLayoutEvent) => {
+      lines.current = e.nativeEvent.lines;
+    },
+  };
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { padding: space.screen, gap: space.screen * 2 },
-  opening: { justifyContent: 'center', gap: space.gap },
+  scroll: { flex: 1 },
+  content: { paddingHorizontal: 21, paddingBottom: 20, gap: 24 },
+  header: { alignItems: 'center', gap: 16 },
+  title: {
+    ...rounded('semibold'),
+    fontSize: 24,
+    lineHeight: 29.65,
+    letterSpacing: 0.33,
+    color: brand.ink,
+    textAlign: 'center',
+  },
+  card: {
+    backgroundColor: brand.card,
+    borderRadius: 20.93,
+    padding: CARD_PADDING,
+    gap: 20,
+    boxShadow: '0px 0px 0px 0.61px rgba(0, 0, 0, 0.04)',
+  },
+  body: { ...rounded('medium'), fontSize: 14, lineHeight: 23.8 },
+  signatureRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3.49,
+  },
+  signature: { fontSize: 13.95, lineHeight: 22.3, color: brand.ink },
+  footer: { alignItems: 'center' },
+  button: {
+    width: 193,
+    height: 54,
+    borderRadius: 87,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundImage: `linear-gradient(180deg, ${brand.buttonTop} 0%, ${brand.buttonBottom} 100%)`,
+    boxShadow:
+      '0px 1.74px 3.49px rgba(0, 0, 0, 0.07), 0px 0px 0px 0.61px rgba(0, 0, 0, 0.04), inset 0px -0.87px 0px rgba(0, 0, 0, 0.1)',
+  },
+  buttonPressed: { transform: [{ scale: 0.97 }], opacity: 0.9 },
+  buttonLabel: {
+    ...rounded('bold'),
+    fontSize: 13.95,
+    letterSpacing: 0.87,
+    textTransform: 'uppercase',
+    color: brand.onButton,
+  },
 });
