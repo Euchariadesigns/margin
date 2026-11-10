@@ -21,9 +21,9 @@ import {
   startActiveSession,
   type ActiveSession,
 } from '@/data/active-session';
-import { deletePhoto, keepPhoto } from '@/data/photos';
-import { countSessions, listSessions } from '@/data/sessions';
-import { hasOfferedReminder, type ReminderTime } from '@/data/settings';
+import { deleteAllPhotos, deletePhoto, keepPhoto } from '@/data/photos';
+import { countSessions, deleteAllSessions, listSessions } from '@/data/sessions';
+import { hasOfferedReminder, resetReminderSettings, type ReminderTime } from '@/data/settings';
 import { localDayKey, msUntilNextMidnight } from '@/lib/dates';
 import {
   cancelThinkingDoneAlert,
@@ -144,6 +144,17 @@ export function usePractice() {
         return { hour: startedAt.getHours(), minute: startedAt.getMinutes() };
       }
       return null;
+    },
+    /**
+     * TESTING ONLY (the button only shows while developing): forgets every
+     * saved page and the reminder choice, so Practice starts again from
+     * Day 1, as for a new user.
+     */
+    startOverForTesting: async () => {
+      await deleteAllSessions(db);
+      deleteAllPhotos();
+      await resetReminderSettings(db);
+      await refresh();
     },
   };
 

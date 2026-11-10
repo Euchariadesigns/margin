@@ -19,7 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PaperBackground } from '@/components/paper-background';
 import { Card } from '@/components/ui/card';
 import { ClockIcon } from '@/components/ui/icons';
-import { PillButton } from '@/components/ui/pill-button';
+import { PillButton, TextButton } from '@/components/ui/pill-button';
 import { BodyText, Eyebrow, Headline, QuestionText } from '@/components/ui/text';
 import { DEV_THINKING_MINUTES } from '@/config';
 import { rememberQuestionPosition } from '@/logic/question-handoff';
@@ -91,6 +91,10 @@ export default function PracticeScreen() {
       <>
         <Headline>Gap closed.</Headline>
         <BodyText style={styles.center}>Your next question arrives after midnight.</BodyText>
+        {/* Only while developing, so the flow can be tried again and again. */}
+        {__DEV__ && (
+          <TextButton label="Practice again (test)" onPress={actions.startOverForTesting} />
+        )}
       </>
     );
   } else if (today?.kind === 'allDone') {

@@ -16,12 +16,15 @@ import type { IntroPiece } from '@/content/intro';
 
 export type Word = { text: string; accent: boolean };
 
-/** Quick enough that the whole note turns dark in about 15 seconds. */
-export const MS_PER_WORD = 80;
+/**
+ * A relaxed reading pace: the whole note turns dark in about 25 seconds.
+ * (54 seconds felt really slow; 15 felt too fast.)
+ */
+export const MS_PER_WORD = 120;
 /** Long enough to see it all grey first, so the change is noticed. */
-export const START_DELAY_MS = 700;
-const COMMA_PAUSE_MS = 50;
-const SENTENCE_PAUSE_MS = 130;
+export const START_DELAY_MS = 900;
+const COMMA_PAUSE_MS = 90;
+const SENTENCE_PAUSE_MS = 220;
 
 /**
  * How many words ahead of the edge fade from dark to grey. Small enough
@@ -30,7 +33,7 @@ const SENTENCE_PAUSE_MS = 130;
 export const SOFT_EDGE_WORDS = 3;
 
 /** The spring the edge glides on: smooth, settles without bouncing. */
-export const EDGE_SPRING = { duration: 350, dampingRatio: 1 } as const;
+export const EDGE_SPRING = { duration: 450, dampingRatio: 1 } as const;
 
 /** Splits the intro into words (each keeps its trailing space). */
 export function splitWords(pieces: IntroPiece[]): { words: Word[]; startsRead: number } {
