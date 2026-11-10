@@ -9,6 +9,14 @@ import { createContext, use, useCallback, useEffect, useState, type ReactNode } 
 
 import { hasSeenIntro, markIntroSeen, resetIntro } from '@/data/settings';
 
+/**
+ * WHILE DEVELOPING ONLY: show the intro (and the first-open sounds) on
+ * every launch, so it's easy to keep checking. Set to `false` to test the
+ * real behaviour (intro only once). Has no effect in the real app people
+ * download.
+ */
+const DEV_ALWAYS_SHOW_INTRO = true;
+
 type IntroGate = {
   /** null while we're still checking. */
   introSeen: boolean | null;
@@ -24,7 +32,7 @@ export function IntroGateProvider({ children }: { children: ReactNode }) {
   const [introSeen, setIntroSeen] = useState<boolean | null>(null);
 
   useEffect(() => {
-    hasSeenIntro(db).then(setIntroSeen);
+    hasSeenIntro(db).then((seen) => setIntroSeen(__DEV__ && DEV_ALWAYS_SHOW_INTRO ? false : seen));
   }, [db]);
 
   const finishIntro = useCallback(async () => {
