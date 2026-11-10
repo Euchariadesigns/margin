@@ -4,7 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/caveat": "^0.4.2",
-    "@expo-google-fonts/cormorant-garamond": "^0.4.1",
+    "@expo-google-fonts/cormorant-upright": "^0.4.1",
     "@expo-google-fonts/nunito": "^0.4.2",
     "@expo/ui": "~58.0.27",
     "@react-native-community/datetimepicker": "9.2.1",

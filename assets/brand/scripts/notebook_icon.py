@@ -8,8 +8,10 @@ the design's own units: the tile is 87.209 x 87.209.
   - six blue ruled lines, tilted -8 degrees, on the white page
   - both pages cast a soft blue shadow
 
-Builds: the in-app tile (rounded), the splash image, the iPhone icon and the
-Android adaptive icon layers.
+Builds: the in-app tile (rounded), the splash image, the iPhone icon, the
+Android adaptive icon layers, and the separate layers the launch screen
+animates (base, the two pages, each ruled line), all on the same canvas so
+they stack back into the full icon.
 Usage: python notebook_icon.py <brand_dir> <app_images_dir> <lines_svg>
 """
 import io
@@ -40,9 +42,13 @@ BASE_FADE = (
 )
 
 
-def lines_group(lines_svg, color=None):
-    """The Figma ruled-lines SVG, placed and tilted like the design."""
+def lines_group(lines_svg, color=None, only=None):
+    """The Figma ruled-lines SVG, placed and tilted like the design.
+    only: keep just that line (0 = top line)."""
     inner = re.search(r"<svg[^>]*>(.*)</svg>", lines_svg, re.S).group(1)
+    if only is not None:
+        groups = re.findall(r'<g id="Line[^"]*"[^>]*>.*?</g>', inner, re.S)
+        inner = groups[only]
     # Figma adds a faint white inner glow to each line; invisible at icon size and our
     # renderer can't draw it, so it's left out.
     inner = re.sub(r"<defs>.*</defs>", "", inner, flags=re.S)
@@ -97,6 +103,26 @@ def svg(size, lines_svg, *, rounded, base=True, pages=True, scale=1.0, mono=Fals
     )
 
 
+def layer_svg(size, lines_svg, part):
+    """One layer of the rounded tile: 'base', 'pageA', 'pageB' or ('line', i)."""
+    k = size / T
+    if part == 'base':
+        inner = (f'<rect x="-200" y="-200" width="{T + 400}" height="{T + 400}" fill="#007AFF"/>'
+                 f'<rect x="-200" y="0" width="{T + 400}" height="{T}" fill="url(#fade)"/>')
+    elif part == 'pageA':
+        inner = page(PAGE_A)
+    elif part == 'pageB':
+        inner = page(PAGE_B)
+    else:
+        inner = lines_group(lines_svg, only=part[1])
+    clip = f'<clipPath id="tile"><rect width="{T}" height="{T}" rx="{TILE_RADIUS}"/></clipPath>'
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 {size} {size}">'
+        f'<defs>{SHADOW}{BASE_FADE}{clip}</defs>'
+        f'<g transform="scale({k:.5f})"><g clip-path="url(#tile)">{inner}</g></g></svg>'
+    )
+
+
 def render(text, size):
     return Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=text, width=size, height=size))))
 
@@ -109,7 +135,16 @@ if __name__ == '__main__':
     # In-app tile (rounded corners, transparent outside): used on the splash and intro.
     tile = svg(384, lines, rounded=True)
     render(tile, 384).save(f'{IMAGES}/notebook-tile.png')
-    render(svg(1024, lines, rounded=True), 1024).save(f'{IMAGES}/splash-icon.png')
+    # The phone's own launch screen shows just the blue tile: the launch
+    # screen then builds the rest of the notebook on top of it.
+    render(layer_svg(1024, lines, 'base'), 1024).save(f'{IMAGES}/splash-icon.png')
+
+    # Layers for the launch animation.
+    os.makedirs(f'{IMAGES}/notebook-layers', exist_ok=True)
+    parts = {'base': 'base', 'page-a': 'pageA', 'page-b': 'pageB'}
+    parts.update({f'line-{i + 1}': ('line', i) for i in range(6)})
+    for name, part in parts.items():
+        render(layer_svg(384, lines, part), 384).save(f'{IMAGES}/notebook-layers/{name}.png')
 
     # iPhone icon: full square, no transparency; iOS rounds the corners itself.
     full = svg(1024, lines, rounded=False)

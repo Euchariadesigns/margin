@@ -9,8 +9,8 @@
  *
  * On launch, the blue notebook stays on screen (first the phone's own
  * launch screen, then ours with the paper texture) until the fonts are
- * loaded and we know whether to show the intro (and for at least a
- * second, so it's actually seen). Then it fades away.
+ * loaded and we know whether to show the intro, and the notebook has
+ * finished building itself. Then it fades away.
  * On the very first open only, soft piano notes play, then a paper tear as
  * it fades to reveal the intro.
  */
@@ -23,17 +23,17 @@ import { StyleSheet, useColorScheme, View } from 'react-native';
 import Animated, { Easing, FadeOut } from 'react-native-reanimated';
 
 import { FirstOpenSounds } from '@/components/first-open-sounds';
-import { LaunchScreen } from '@/components/launch-screen';
+import { LAUNCH_ANIMATION_MS, LaunchScreen } from '@/components/launch-screen';
 import { DATABASE_NAME, migrateDatabase } from '@/data/database';
 import { setUpNotifications } from '@/lib/notifications';
 import { useNotificationNavigation } from '@/lib/use-notification-navigation';
 import { IntroGateProvider, useIntroGate } from '@/logic/intro-gate';
 import { fontsToLoad } from '@/theme/fonts';
 
-/** The notebook stays on screen at least this long, so it's actually seen. */
-const LAUNCH_MIN_MS = 1000;
+/** The launch screen stays until the notebook has built itself, plus a beat. */
+const LAUNCH_MIN_MS = LAUNCH_ANIMATION_MS + 250;
 /** A little longer on the very first open, to let the piano start. */
-const FIRST_OPEN_MIN_MS = 1500;
+const FIRST_OPEN_MIN_MS = LAUNCH_ANIMATION_MS + 450;
 
 SplashScreen.preventAutoHideAsync();
 setUpNotifications();

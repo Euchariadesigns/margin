@@ -40,7 +40,8 @@ import { brand, layout } from '@/theme/tokens';
 /** Sizes from the Figma design. */
 const ICON_SIZE = 49;
 const CARD_PADDING = layout.cardPadding;
-const BODY_SIZE = 14;
+/** Bigger than the Figma 14, so the note is easy to read and the reveal easy to see. */
+const BODY_SIZE = 16;
 const SQUIGGLE = { width: 9.76, height: 2.89 };
 
 /**
@@ -259,7 +260,7 @@ const styles = StyleSheet.create({
   card: { gap: 20 },
   words: { flexDirection: 'row', flexWrap: 'wrap' },
   meter: { position: 'absolute', opacity: 0, alignItems: 'flex-start' },
-  body: { ...rounded('medium'), fontSize: BODY_SIZE, lineHeight: 23.8 },
+  body: { ...rounded('medium'), fontSize: BODY_SIZE, lineHeight: BODY_SIZE * 1.75 },
   signatureRow: {
     flexDirection: 'row',
     alignItems: 'center',

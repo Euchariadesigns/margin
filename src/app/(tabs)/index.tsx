@@ -108,7 +108,7 @@ export default function PracticeScreen() {
     <PaperBackground>
       <StatusBar style="dark" />
       <View
-        style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 }]}>
+        style={[styles.screen, { paddingTop: insets.top + 28, paddingBottom: insets.bottom + 16 }]}>
         <Eyebrow>Close today’s gap</Eyebrow>
         <View style={styles.spacer} />
         <View style={styles.group}>{content}</View>
