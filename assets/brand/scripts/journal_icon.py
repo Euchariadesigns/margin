@@ -14,7 +14,9 @@ from PIL import Image
 SIZE = 1024
 C = SIZE / 2
 
-BG = '#1F2150'  # indigo background
+BG_TOP, BG_BOTTOM = '#2E2E2E', '#262626'  # black, linear top to bottom (from the Figma Day 1 button)
+BG = 'url(#bg)'
+BG_FLAT = '#2A2A2A'  # single-colour fallback (Android background colour)
 COVER = '#E07A5F'  # coral cover
 COVER_DARK = '#C9654B'  # the spine strip
 PAGES = '#F6ECD9'  # cream pages
@@ -52,7 +54,12 @@ def journal(cover=COVER, spine=COVER_DARK, pages=PAGES, line=PAGE_LINE, band=BAN
 
 
 def svg(content, bg=BG, scale=1.0):
-    back = f'<rect width="{SIZE}" height="{SIZE}" fill="{bg}"/>' if bg else ''
+    defs = (
+        f'<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">'
+        f'<stop offset="0" stop-color="{BG_TOP}"/><stop offset="1" stop-color="{BG_BOTTOM}"/>'
+        f'</linearGradient></defs>'
+    )
+    back = defs + f'<rect width="{SIZE}" height="{SIZE}" fill="{bg}"/>' if bg else ''
     group = f'<g transform="translate({C} {C}) scale({scale}) translate({-C} {-C})">{content}</g>'
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE}" height="{SIZE}" viewBox="0 0 {SIZE} {SIZE}">{back}{group}</svg>'
 
@@ -75,11 +82,11 @@ if __name__ == '__main__':
     # iPhone (and the general icon).
     icon.save(f'{IMAGES}/icon.png')
 
-    # Android adaptive icon: indigo background, journal on a transparent
+    # Android adaptive icon: black gradient background, journal on a transparent
     # foreground, shrunk to sit inside the centre safe circle.
     SCALE = 0.78
     render(svg(journal(), bg=None, scale=SCALE)).convert('RGBA').save(f'{IMAGES}/android-icon-foreground.png')
-    Image.new('RGB', (SIZE, SIZE), BG).save(f'{IMAGES}/android-icon-background.png')
+    render(svg('')).convert('RGB').save(f'{IMAGES}/android-icon-background.png')
 
     # Android monochrome (themed icons): one colour, so the band is cut out
     # of the journal's silhouette to keep it recognisable.
@@ -89,7 +96,7 @@ if __name__ == '__main__':
     mono.save(f'{IMAGES}/android-icon-monochrome.png')
 
     # Checks: centred, and the Android art fits the safe circle.
-    a = np.abs(np.asarray(icon).astype(int) - [0x1F, 0x21, 0x50]).sum(2) > 30
+    a = np.asarray(icon.convert('L')) > 80  # the journal is much lighter than the background
     ys, xs = np.where(a)
     print('icon margins L R T B:', xs.min(), SIZE - 1 - xs.max(), ys.min(), SIZE - 1 - ys.max())
     fa = np.asarray(Image.open(f'{IMAGES}/android-icon-foreground.png'))[:, :, 3] > 32
