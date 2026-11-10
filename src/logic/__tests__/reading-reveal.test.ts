@@ -20,18 +20,19 @@ describe('reading reveal', () => {
     expect(words.every((w) => w.text.trim().length > 0)).toBe(true);
   });
 
-  test('the opening words start out read', () => {
+  test('the whole note starts grey, like the Figma start frame', () => {
     const { words, startsRead } = splitWords(introText);
-    const opening = words
-      .slice(0, startsRead)
-      .map((w) => w.text)
-      .join('');
-    expect(opening).toBe(introText[0].text);
+    expect(startsRead).toBe(0);
+    expect(words.some((w) => w.accent)).toBe(false);
   });
 
-  test('"Margin" is the accented word', () => {
-    const { words } = splitWords(introText);
-    expect(words.filter((w) => w.accent).map((w) => w.text.trim())).toEqual(['Margin']);
+  test('pieces marked startsRead start out read', () => {
+    const { words, startsRead } = splitWords([
+      { text: 'Read already, ', startsRead: true },
+      { text: 'not yet.' },
+    ]);
+    expect(startsRead).toBe(2);
+    expect(words.map((w) => w.text)).toEqual(['Read ', 'already, ', 'not ', 'yet.']);
   });
 
   test('lingers a little at commas and longer at full stops', () => {

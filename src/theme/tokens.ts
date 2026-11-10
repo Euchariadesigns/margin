@@ -16,7 +16,7 @@ export const brand = {
   card: '#FFFFFF',
   ink: '#242424', // main text, and text that's been read
   inkSoft: '#8E8E93', // text not read yet
-  accent: '#B4CF03', // lime: the word "Margin"
+  accent: '#B4CF03', // lime (not used right now)
   buttonTop: '#2E2E2E', // button: black, fading slightly darker downwards
   buttonBottom: '#262626',
   onButton: '#FFFFFF',

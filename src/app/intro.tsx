@@ -3,8 +3,9 @@
  * (Figma: "intro page").
  *
  * - The founder's note sits in a white card on the paper background.
- * - Reading animation: the opening words are dark, the rest grey. The dark
- *   part glides forward on a soft spring at a calm pace (see reading-reveal).
+ * - Reading animation: the note starts all grey, then turns dark from the
+ *   first word on, gliding forward on a spring at reading pace (see
+ *   reading-reveal).
  * - On small phones the card scrolls, and follows the dark part down,
  *   unless they've scrolled it themselves.
  * - "Get started" is always there at the bottom and can be tapped any time.
@@ -91,7 +92,7 @@ export default function IntroScreen() {
 
             <View style={styles.signatureRow}>
               <Squiggle />
-              <Text style={[styles.signature, handwriting]}>{introSignature}</Text>
+              <Text style={[styles.signature, handwriting(16)]}>{introSignature}</Text>
               <Squiggle />
             </View>
           </View>
@@ -218,7 +219,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 3.49,
   },
-  signature: { fontSize: 13.95, lineHeight: 22.3, color: brand.ink },
+  signature: { lineHeight: 25.6, color: brand.ink },
   footer: { alignItems: 'center' },
   button: {
     width: 193,

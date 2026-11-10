@@ -32,12 +32,13 @@ export function rounded(weight: Weight): TextStyle {
     : { fontFamily: androidFamily[weight] };
 }
 
-/** The handwritten font (the founder's signature). */
-export const handwriting: TextStyle =
-  Platform.OS === 'ios'
-    ? { fontFamily: 'BradleyHandITCTT-Bold' }
+/** The handwritten font (the founder's signature), at the Figma size. */
+export function handwriting(size: number): TextStyle {
+  return Platform.OS === 'ios'
+    ? { fontFamily: 'BradleyHandITCTT-Bold', fontSize: size }
     : // Caveat is drawn smaller than Bradley Hand, so it's bumped up a little.
-      { fontFamily: 'Caveat_700Bold', fontSize: 17 };
+      { fontFamily: 'Caveat_700Bold', fontSize: Math.round(size * 1.22) };
+}
 
 /** Fonts to load on launch. iPhone has its fonts built in, so needs none. */
 export const fontsToLoad: Record<string, number> =
