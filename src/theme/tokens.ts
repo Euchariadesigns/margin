@@ -15,11 +15,22 @@ export const brand = {
   paper: '#FBFBFB', // screen background, under the paper texture
   card: '#FFFFFF',
   ink: '#242424', // main text, and text that's been read
-  inkSoft: '#8E8E93', // text not read yet
+  inkSoft: '#8E8E93', // intro words not read yet (they turn dark)
+  inkMuted: '#6E6E73', // small secondary text: a bit darker than inkSoft so it's easy to read
   accent: '#B4CF03', // lime (not used right now)
   buttonTop: '#2E2E2E', // button: black, fading slightly darker downwards
   buttonBottom: '#262626',
   onButton: '#FFFFFF',
+  hairline: 'rgba(0, 0, 0, 0.08)', // thin divider lines
+} as const;
+
+/** Shared sizes, so every card and button looks the same everywhere. */
+export const layout = {
+  screenMargin: 16, // space between the screen edge and cards
+  cardRadius: 20,
+  cardPadding: 16,
+  buttonHeight: 54,
+  buttonMinWidth: 193,
 } as const;
 
 export type Palette = {

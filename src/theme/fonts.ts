@@ -1,18 +1,26 @@
 /**
  * Margin's fonts.
  *
- * The Figma design uses SF Pro Rounded and Bradley Hand. Both come built
- * into iPhones, so iPhone uses them directly. Android doesn't have them
- * (and Apple doesn't allow adding them), so Android uses the closest free
- * look-alikes: Nunito (rounded) and Caveat (handwritten).
+ * - Rounded (SF Pro Rounded): everything you read as the app talking:
+ *   labels, instructions, buttons.
+ * - Serif (Cormorant Garamond): the thoughts: the question, the timer,
+ *   headlines. One serif family only, so the screens feel like one book.
+ * - Handwriting (Bradley Hand): the founder's signature.
+ *
+ * SF Pro Rounded and Bradley Hand come built into iPhones. Android doesn't
+ * have them (and Apple doesn't allow adding them), so Android uses the
+ * closest free look-alikes: Nunito (rounded) and Caveat (handwritten).
+ * Cormorant Garamond is a free Google font, bundled for both.
  */
-import { Caveat_700Bold } from '@expo-google-fonts/caveat';
-import {
-  Nunito_400Regular,
-  Nunito_500Medium,
-  Nunito_600SemiBold,
-  Nunito_700Bold,
-} from '@expo-google-fonts/nunito';
+// Each weight is imported on its own, so only these files go into the app
+// (importing the whole family would add every weight, about 13 MB).
+import { Caveat_700Bold } from '@expo-google-fonts/caveat/700Bold';
+import { CormorantGaramond_600SemiBold } from '@expo-google-fonts/cormorant-garamond/600SemiBold';
+import { CormorantGaramond_700Bold } from '@expo-google-fonts/cormorant-garamond/700Bold';
+import { Nunito_400Regular } from '@expo-google-fonts/nunito/400Regular';
+import { Nunito_500Medium } from '@expo-google-fonts/nunito/500Medium';
+import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
+import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
 import { Platform, type TextStyle } from 'react-native';
 
 type Weight = 'regular' | 'medium' | 'semibold' | 'bold';
@@ -40,8 +48,23 @@ export function handwriting(size: number): TextStyle {
       { fontFamily: 'Caveat_700Bold', fontSize: Math.round(size * 1.22) };
 }
 
-/** Fonts to load on launch. iPhone has its fonts built in, so needs none. */
+/** The serif, for the question, the timer and headlines. */
+export function serif(weight: 'semibold' | 'bold'): TextStyle {
+  return {
+    fontFamily: weight === 'bold' ? 'CormorantGaramond_700Bold' : 'CormorantGaramond_600SemiBold',
+  };
+}
+
+/** Fonts to load on launch. iPhone has its rounded and handwriting fonts built in. */
+const serifFonts = { CormorantGaramond_600SemiBold, CormorantGaramond_700Bold };
 export const fontsToLoad: Record<string, number> =
   Platform.OS === 'ios'
-    ? {}
-    : { Nunito_400Regular, Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold, Caveat_700Bold };
+    ? serifFonts
+    : {
+        ...serifFonts,
+        Nunito_400Regular,
+        Nunito_500Medium,
+        Nunito_600SemiBold,
+        Nunito_700Bold,
+        Caveat_700Bold,
+      };

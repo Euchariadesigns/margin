@@ -112,7 +112,7 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   }
 }
 
-/** Schedules "Go start writing" for when thinking ends. Never throws. */
+/** Schedules "Now, write." for when thinking ends. Never throws. */
 export async function scheduleThinkingDoneAlert(at: Date): Promise<void> {
   try {
     await cancelThinkingDoneAlert();
@@ -120,9 +120,9 @@ export async function scheduleThinkingDoneAlert(at: Date): Promise<void> {
       identifier: THINKING_DONE_ID,
       // PLACEHOLDER COPY: to be refined with the designs.
       content: {
-        title: 'Go start writing',
-        body: 'Your thinking time is over. Open your notebook and write.',
-        data: { url: '/' }, // tapping it opens Practice
+        title: 'Now, write.',
+        body: 'Your thinking time is over. Open your notebook and write your answer.',
+        data: { url: '/session' }, // tapping it opens the session
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,

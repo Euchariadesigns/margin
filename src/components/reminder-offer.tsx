@@ -35,7 +35,13 @@ export function ReminderOffer({ suggestedTime, onDone }: Props) {
         'Your reminder is saved, but Margin can’t send it until notifications are turned on in Settings.',
         [
           { text: 'Not now', style: 'cancel', onPress: onDone },
-          { text: 'Open Settings', onPress: () => { Linking.openSettings(); onDone(); } },
+          {
+            text: 'Open Settings',
+            onPress: () => {
+              Linking.openSettings();
+              onDone();
+            },
+          },
         ],
       );
       return;

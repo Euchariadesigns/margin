@@ -1,147 +1,134 @@
 /**
- * Practice: today's prompt and the active session.
- * TEMPORARY plain screen until the Figma designs arrive. The wording here
- * is placeholder copy too.
+ * Practice: today's question (Figma: "practice screen").
+ *
+ * - "Close today's gap" at the top: the reason Margin exists, every day.
+ * - The question, big, in the serif.
+ * - How it works, in a card: only on the first few days, after that
+ *   people know and it would just be noise.
+ * - "Start · 10 min" opens the session. The question glides into it.
+ *
+ * Also shows: a session already in progress ("Continue"), done for today,
+ * and the rare "all questions done" state.
  */
-import { Link } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Button, Image, StyleSheet } from 'react-native';
+import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useRef, type ComponentRef } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PageCamera } from '@/components/page-camera';
-import { PlainScreen, PlainText, PlainTitle } from '@/components/plain-screen';
-import { ReminderOffer } from '@/components/reminder-offer';
-import { discardTempPhoto } from '@/data/photos';
-import type { ReminderTime } from '@/data/settings';
-import { formatCountdown } from '@/logic/session-stage';
+import { PaperBackground } from '@/components/paper-background';
+import { Card } from '@/components/ui/card';
+import { ClockIcon } from '@/components/ui/icons';
+import { PillButton } from '@/components/ui/pill-button';
+import { BodyText, Eyebrow, Headline, QuestionText } from '@/components/ui/text';
+import { DEV_THINKING_MINUTES } from '@/config';
+import { rememberQuestionPosition } from '@/logic/question-handoff';
 import { usePractice } from '@/logic/use-practice';
+import { layout } from '@/theme/tokens';
+
+/** The how-it-works card shows on Day 1 to this day, then goes away. */
+const SHOW_HOW_IT_WORKS_UNTIL_DAY = 3;
 
 export default function PracticeScreen() {
-  const { loading, today, active, stage, actions } = usePractice();
-  // After "I'm done writing": the camera, then reviewing the photo.
-  const [capturing, setCapturing] = useState(false);
-  const [tempPhoto, setTempPhoto] = useState<string | null>(null);
-  // After the very first session: congratulations + reminder offer.
-  const [reminderOffer, setReminderOffer] = useState<ReminderTime | null>(null);
+  const insets = useSafeAreaInsets();
+  const { loading, today, active, actions } = usePractice();
+  const questionRef = useRef<ComponentRef<typeof View>>(null);
+  const questionY = useRef<number | null>(null);
 
-  function resetCapture() {
-    if (tempPhoto) discardTempPhoto(tempPhoto);
-    setTempPhoto(null);
-    setCapturing(false);
+  // Note where the question is on screen, for the glide into the session.
+  function measureQuestion() {
+    questionRef.current?.measureInWindow((_x, y) => {
+      questionY.current = y;
+    });
   }
 
-  async function save(photo: string | null) {
-    try {
-      const suggestedReminder = await actions.saveSession(photo);
-      setTempPhoto(null);
-      setCapturing(false);
-      setReminderOffer(suggestedReminder);
-    } catch {
-      Alert.alert('Couldn’t save', 'Something went wrong saving your page. Please try again.');
-    }
+  function openSession() {
+    if (questionY.current !== null) rememberQuestionPosition(questionY.current);
+    router.push('/session');
   }
 
-  function confirmStop() {
-    Alert.alert(
-      'Stop this session?',
-      'Your thinking time won’t be saved. You’ll get the same prompt next time.',
-      [
-        { text: 'Keep going', style: 'cancel' },
-        {
-          text: 'Stop session',
-          style: 'destructive',
-          onPress: () => {
-            resetCapture();
-            actions.stopSession();
-          },
-        },
-      ],
+  async function start() {
+    if (today?.kind !== 'ready') return;
+    await actions.startThinking(today.prompt);
+    openSession();
+  }
+
+  let content = null;
+  if (!loading && active) {
+    // A session is already going (e.g. they left the app mid-session).
+    content = (
+      <>
+        <View ref={questionRef} onLayout={measureQuestion}>
+          <QuestionText>{active.promptText}</QuestionText>
+        </View>
+        <View style={styles.buttonGap}>
+          <PillButton label="Continue" onPress={openSession} />
+        </View>
+      </>
+    );
+  } else if (today?.kind === 'ready') {
+    const minutes = DEV_THINKING_MINUTES ?? today.prompt.thinkingMinutes;
+    content = (
+      <>
+        <View ref={questionRef} onLayout={measureQuestion}>
+          <QuestionText>{today.prompt.text}</QuestionText>
+        </View>
+        {today.dayNumber <= SHOW_HOW_IT_WORKS_UNTIL_DAY && (
+          <Card>
+            <BodyText>
+              Take {minutesText(minutes)} to think. Then write your answer by hand in your notebook
+              and take a photo. That’s it for today.
+            </BodyText>
+          </Card>
+        )}
+        <View style={styles.buttonGap}>
+          <PillButton label={`Start · ${minutes} min`} icon={<ClockIcon />} onPress={start} />
+        </View>
+      </>
+    );
+  } else if (today?.kind === 'doneForToday') {
+    content = (
+      <>
+        <Headline>Gap closed.</Headline>
+        <BodyText style={styles.center}>Your next question arrives after midnight.</BodyText>
+      </>
+    );
+  } else if (today?.kind === 'allDone') {
+    content = (
+      <>
+        <Headline>More soon.</Headline>
+        <BodyText style={styles.center}>
+          You’ve answered every question so far. New ones are on their way.
+        </BodyText>
+      </>
     );
   }
 
-  if (loading) return <PlainScreen>{null}</PlainScreen>;
-
-  if (reminderOffer) {
-    return <ReminderOffer suggestedTime={reminderOffer} onDone={() => setReminderOffer(null)} />;
-  }
-
-  // A session is in progress.
-  if (active && stage) {
-    return (
-      <PlainScreen>
-        <PlainText>{active.promptText}</PlainText>
-
-        {stage.stage === 'thinking' && (
-          <PlainTitle>Thinking · {formatCountdown(stage.remainingMs)}</PlainTitle>
-        )}
-
-        {stage.stage === 'timeUp' && (
-          <>
-            <PlainTitle>Go start writing.</PlainTitle>
-            <Button title="Start writing" onPress={actions.startWriting} />
-          </>
-        )}
-
-        {stage.stage === 'writing' && !capturing && (
-          <>
-            <PlainText>Write in your notebook for as long as you need.</PlainText>
-            <Button title="I’m done writing" onPress={() => setCapturing(true)} />
-          </>
-        )}
-
-        {stage.stage === 'writing' && capturing && !tempPhoto && (
-          <>
-            <PageCamera onCaptured={setTempPhoto} onSaveWithoutPhoto={() => save(null)} />
-            <Button title="Back" onPress={resetCapture} />
-          </>
-        )}
-
-        {stage.stage === 'writing' && tempPhoto && (
-          <>
-            <Image source={{ uri: tempPhoto }} style={styles.review} resizeMode="contain" />
-            <Button
-              title="Retake"
-              onPress={() => {
-                discardTempPhoto(tempPhoto);
-                setTempPhoto(null);
-              }}
-            />
-            <Button title="Save page" onPress={() => save(tempPhoto)} />
-          </>
-        )}
-
-        <Button title="Stop session" onPress={confirmStop} />
-      </PlainScreen>
-    );
-  }
-
-  // No session in progress.
   return (
-    <PlainScreen>
-      <PlainTitle>Practice</PlainTitle>
-
-      {today?.kind === 'ready' && (
-        <>
-          <PlainText>
-            Day {today.dayNumber} · {today.prompt.levelName}
-          </PlainText>
-          <PlainText>{today.prompt.text}</PlainText>
-          <Button title="Start thinking" onPress={() => actions.startThinking(today.prompt)} />
-        </>
-      )}
-
-      {today?.kind === 'doneForToday' && (
-        <PlainText>Done for today. Your next prompt arrives after midnight.</PlainText>
-      )}
-
-      {today?.kind === 'allDone' && <PlainText>New prompts are coming soon.</PlainText>}
-
-      <Link href="/settings">
-        <PlainText>Settings →</PlainText>
-      </Link>
-    </PlainScreen>
+    <PaperBackground>
+      <StatusBar style="dark" />
+      <View
+        style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 }]}>
+        <Eyebrow>Close today’s gap</Eyebrow>
+        <View style={styles.spacer} />
+        <View style={styles.group}>{content}</View>
+        <View style={styles.spacerBelow} />
+      </View>
+    </PaperBackground>
   );
 }
 
+function minutesText(minutes: number): string {
+  return minutes === 1 ? '1 minute' : `${minutes} minutes`;
+}
+
 const styles = StyleSheet.create({
-  review: { flex: 1 },
+  screen: { flex: 1, paddingHorizontal: layout.screenMargin },
+  spacer: { flex: 1 },
+  // A little more room below than above, like the Figma frame.
+  spacerBelow: { flex: 1.3 },
+  group: { gap: 24 },
+  // Extra room above the button, so it doesn't crowd the text.
+  buttonGap: { marginTop: 24 },
+  center: { textAlign: 'center' },
 });

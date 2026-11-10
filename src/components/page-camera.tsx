@@ -2,15 +2,15 @@
  * Camera for photographing the notebook page.
  * Handles asking for camera permission, then shows the camera preview
  * and a shutter button.
- *
- * TEMPORARY plain look until the Figma designs arrive; the logic stays.
  */
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRef, useState } from 'react';
-import { Button, Linking, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
-import { PlainText } from '@/components/plain-screen';
-import { space } from '@/theme/tokens';
+import { CameraIcon } from '@/components/ui/icons';
+import { PillButton, TextButton } from '@/components/ui/pill-button';
+import { BodyText } from '@/components/ui/text';
+import { layout } from '@/theme/tokens';
 
 type Props = {
   /** Called with the temporary photo after the shutter is pressed. */
@@ -26,24 +26,26 @@ export function PageCamera({ onCaptured, onSaveWithoutPhoto }: Props) {
   const [busy, setBusy] = useState(false);
 
   // Still checking.
-  if (!permission) return null;
+  if (!permission) return <View style={styles.wrap} />;
 
   if (!permission.granted) {
     // Not asked yet (or can ask again): ask.
     if (permission.canAskAgain) {
       return (
         <View style={styles.message}>
-          <PlainText>Margin needs the camera to photograph your notebook page.</PlainText>
-          <Button title="Allow camera" onPress={requestPermission} />
+          <BodyText style={styles.center}>
+            Margin needs the camera to photograph your notebook page.
+          </BodyText>
+          <PillButton label="Allow camera" onPress={requestPermission} />
         </View>
       );
     }
     // Refused for good: only the phone's Settings can change it.
     return (
       <View style={styles.message}>
-        <PlainText>Camera access is turned off for Margin.</PlainText>
-        <Button title="Open Settings" onPress={() => Linking.openSettings()} />
-        <Button title="Save without a photo" onPress={onSaveWithoutPhoto} />
+        <BodyText style={styles.center}>Camera access is turned off for Margin.</BodyText>
+        <PillButton label="Open Settings" onPress={() => Linking.openSettings()} />
+        <TextButton label="Save without a photo" onPress={onSaveWithoutPhoto} />
       </View>
     );
   }
@@ -61,19 +63,28 @@ export function PageCamera({ onCaptured, onSaveWithoutPhoto }: Props) {
 
   return (
     <View style={styles.wrap}>
-      <CameraView
-        ref={cameraRef}
-        style={styles.camera}
-        facing="back"
-        onCameraReady={() => setReady(true)}
+      <View style={styles.preview}>
+        <CameraView
+          ref={cameraRef}
+          style={styles.camera}
+          facing="back"
+          onCameraReady={() => setReady(true)}
+        />
+      </View>
+      <PillButton
+        label="Take photo"
+        icon={<CameraIcon />}
+        onPress={takePhoto}
+        disabled={!ready || busy}
       />
-      <Button title="Take photo" onPress={takePhoto} disabled={!ready || busy} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, gap: space.gap },
+  wrap: { flex: 1, gap: 16 },
+  preview: { flex: 1, borderRadius: layout.cardRadius, overflow: 'hidden' },
   camera: { flex: 1 },
-  message: { gap: space.gap },
+  message: { flex: 1, justifyContent: 'center', gap: 20 },
+  center: { textAlign: 'center' },
 });

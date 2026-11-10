@@ -15,14 +15,7 @@
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type LayoutChangeEvent,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   interpolate,
   interpolateColor,
@@ -35,16 +28,18 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NotebookIcon, PaperBackground } from '@/components/paper-background';
+import { Card } from '@/components/ui/card';
+import { PillButton } from '@/components/ui/pill-button';
 import { introButton, introSignature, introText, introTitle } from '@/content/intro';
 import { useIntroGate } from '@/logic/intro-gate';
 import { darkness, type Word } from '@/logic/reading-reveal';
 import { useReadingReveal } from '@/logic/use-reading-reveal';
 import { handwriting, rounded } from '@/theme/fonts';
-import { brand } from '@/theme/tokens';
+import { brand, layout } from '@/theme/tokens';
 
 /** Sizes from the Figma design. */
 const ICON_SIZE = 49;
-const CARD_PADDING = 16;
+const CARD_PADDING = layout.cardPadding;
 const BODY_SIZE = 14;
 const SQUIGGLE = { width: 9.76, height: 2.89 };
 
@@ -92,41 +87,38 @@ export default function IntroScreen() {
             </Text>
           </View>
 
-          <View style={styles.card} onLayout={onCardLayout}>
-            {/* One word per piece, so each can fade on its own. Screen
+          <View onLayout={onCardLayout}>
+            <Card style={styles.card}>
+              {/* One word per piece, so each can fade on its own. Screen
                 readers still read it as one paragraph. */}
-            <View
-              style={[styles.words, { columnGap: spaceWidth.width }]}
-              accessible
-              accessibilityLabel={fullText}>
-              {spaceWidth.meter}
-              {words.map((word, i) => (
-                <ReadingWord
-                  key={i}
-                  word={word}
-                  index={i}
-                  progress={progress}
-                  onLayout={(e) => onWordLayout(i, e)}
-                />
-              ))}
-            </View>
+              <View
+                style={[styles.words, { columnGap: spaceWidth.width }]}
+                accessible
+                accessibilityLabel={fullText}>
+                {spaceWidth.meter}
+                {words.map((word, i) => (
+                  <ReadingWord
+                    key={i}
+                    word={word}
+                    index={i}
+                    progress={progress}
+                    onLayout={(e) => onWordLayout(i, e)}
+                  />
+                ))}
+              </View>
 
-            <View style={styles.signatureRow}>
-              <Squiggle />
-              <Text style={[styles.signature, handwriting(16)]}>{introSignature}</Text>
-              <Squiggle />
-            </View>
+              <View style={styles.signatureRow}>
+                <Squiggle />
+                <Text style={[styles.signature, handwriting(16)]}>{introSignature}</Text>
+                <Squiggle />
+              </View>
+            </Card>
           </View>
         </ScrollView>
 
         <View style={[styles.spacer, styles.cardToButton]} />
         <View style={styles.footer}>
-          <Pressable
-            onPress={finishIntro}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}>
-            <Text style={styles.buttonLabel}>{introButton}</Text>
-          </Pressable>
+          <PillButton label={introButton} onPress={finishIntro} />
         </View>
         <View style={styles.spacer} />
       </Animated.View>
@@ -254,7 +246,7 @@ const styles = StyleSheet.create({
   cardToButton: { minHeight: 20 },
   // Only as tall as the content, but shrinks to fit if the screen is short.
   scroll: { flexGrow: 0, flexShrink: 1 },
-  content: { paddingHorizontal: 21, gap: 24 },
+  content: { paddingHorizontal: layout.screenMargin, gap: 24 },
   header: { alignItems: 'center', gap: 16 },
   title: {
     ...rounded('semibold'),
@@ -264,13 +256,7 @@ const styles = StyleSheet.create({
     color: brand.ink,
     textAlign: 'center',
   },
-  card: {
-    backgroundColor: brand.card,
-    borderRadius: 20.93,
-    padding: CARD_PADDING,
-    gap: 20,
-    boxShadow: '0px 0px 0px 0.61px rgba(0, 0, 0, 0.04)',
-  },
+  card: { gap: 20 },
   words: { flexDirection: 'row', flexWrap: 'wrap' },
   meter: { position: 'absolute', opacity: 0, alignItems: 'flex-start' },
   body: { ...rounded('medium'), fontSize: BODY_SIZE, lineHeight: 23.8 },
@@ -282,22 +268,4 @@ const styles = StyleSheet.create({
   },
   signature: { lineHeight: 25.6, color: brand.ink },
   footer: { alignItems: 'center' },
-  button: {
-    width: 193,
-    height: 54,
-    borderRadius: 87,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundImage: `linear-gradient(180deg, ${brand.buttonTop} 0%, ${brand.buttonBottom} 100%)`,
-    boxShadow:
-      '0px 1.74px 3.49px rgba(0, 0, 0, 0.07), 0px 0px 0px 0.61px rgba(0, 0, 0, 0.04), inset 0px -0.87px 0px rgba(0, 0, 0, 0.1)',
-  },
-  buttonPressed: { transform: [{ scale: 0.97 }], opacity: 0.9 },
-  buttonLabel: {
-    ...rounded('bold'),
-    fontSize: 13.95,
-    letterSpacing: 0.87,
-    textTransform: 'uppercase',
-    color: brand.onButton,
-  },
 });

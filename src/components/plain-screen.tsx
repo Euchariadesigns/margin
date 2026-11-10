@@ -18,9 +18,7 @@ type PlainScreenProps = {
 export function PlainScreen({ children, edges = ['top'] }: PlainScreenProps) {
   const colors = useColors();
   return (
-    <SafeAreaView
-      edges={edges}
-      style={[styles.screen, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={edges} style={[styles.screen, { backgroundColor: colors.background }]}>
       {children}
     </SafeAreaView>
   );

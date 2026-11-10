@@ -8,3 +8,6 @@ intro-tear.m4a      from "Various Paper Sound Effects" by Luckius, OpenGameArt.o
                     https://opengameart.org/content/various-paper-sound-effects
 
 Both were cut, faded and made quieter for the app.
+
+time-up.m4a         a soft three-note chord arranged for Margin from the same
+                    University of Iowa piano notes as launch-piano.m4a

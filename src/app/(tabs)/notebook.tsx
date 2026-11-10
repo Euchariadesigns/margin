@@ -4,7 +4,7 @@
  * TEMPORARY plain screen until the Figma designs arrive. Wording is
  * placeholder copy too.
  */
-import { useFocusEffect } from 'expo-router';
+import { Link, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { Button, Image, ScrollView, StyleSheet, View } from 'react-native';
@@ -58,12 +58,21 @@ export default function NotebookScreen() {
   const weeks = groupByWeek(sessions);
   // Always show "This week" first, even before any page is written.
   if (weeks[0]?.weekStart !== weekStartKey(today)) {
-    weeks.unshift({ weekStart: weekStartKey(today), sessions: [], pageCount: 0, daysPracticed: [] });
+    weeks.unshift({
+      weekStart: weekStartKey(today),
+      sessions: [],
+      pageCount: 0,
+      daysPracticed: [],
+    });
   }
 
   return (
     <PlainScreen>
       <PlainTitle>Notebook</PlainTitle>
+      {/* Settings lives here until it gets its place in the designs. */}
+      <Link href="/settings">
+        <PlainText>Settings →</PlainText>
+      </Link>
       {__DEV__ && <Button title="Start over as a new user (test)" onPress={deleteTestSessions} />}
       <ScrollView contentContainerStyle={styles.list}>
         {weeks.map((week) => (

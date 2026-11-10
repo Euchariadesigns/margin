@@ -25,7 +25,9 @@ export function TimeField({ value, onChange }: Props) {
     return (
       <Button
         title={formatReminderTime(value)}
-        onPress={() => DateTimePickerAndroid.open({ value: date, mode: 'time', onValueChange: handle })}
+        onPress={() =>
+          DateTimePickerAndroid.open({ value: date, mode: 'time', onValueChange: handle })
+        }
       />
     );
   }
