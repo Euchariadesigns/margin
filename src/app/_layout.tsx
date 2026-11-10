@@ -10,6 +10,8 @@
  * launch screen, then ours with the paper texture) until the fonts are
  * loaded and we know whether to show the intro (and for at least a
  * second, so it's actually seen). Then it fades away.
+ * On the very first open only, a pencil sound plays, then a paper tear as
+ * it fades to reveal the intro.
  */
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
@@ -19,6 +21,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, useColorScheme, View } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
 
+import { FirstOpenSounds } from '@/components/first-open-sounds';
 import { LaunchScreen } from '@/components/launch-screen';
 import { DATABASE_NAME, migrateDatabase } from '@/data/database';
 import { setUpNotifications } from '@/lib/notifications';
@@ -28,6 +31,8 @@ import { fontsToLoad } from '@/theme/fonts';
 
 /** The notebook stays on screen at least this long, so it's actually seen. */
 const LAUNCH_MIN_MS = 1000;
+/** A little longer on the very first open, to let the writing sound play. */
+const FIRST_OPEN_MIN_MS = 1500;
 
 SplashScreen.preventAutoHideAsync();
 setUpNotifications();
@@ -50,15 +55,21 @@ function AppStack() {
   const { introSeen } = useIntroGate();
   const [fontsLoaded, fontError] = useFonts(fontsToLoad);
   // If a font fails to load, carry on with the phone's default font.
-  const [shownLongEnough, setShownLongEnough] = useState(false);
+  const [minPassed, setMinPassed] = useState(false);
+  const [firstOpenMinPassed, setFirstOpenMinPassed] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => setShownLongEnough(true), LAUNCH_MIN_MS);
-    return () => clearTimeout(timer);
+    const timers = [
+      setTimeout(() => setMinPassed(true), LAUNCH_MIN_MS),
+      setTimeout(() => setFirstOpenMinPassed(true), FIRST_OPEN_MIN_MS),
+    ];
+    return () => timers.forEach(clearTimeout);
   }, []);
+  const shownLongEnough = introSeen === false ? firstOpenMinPassed : minPassed;
   const ready = shownLongEnough && introSeen !== null && (fontsLoaded || fontError !== null);
 
   return (
     <View style={styles.fill}>
+      {introSeen === false && <FirstOpenSounds revealing={ready} />}
       {ready && (
         <Stack>
           <Stack.Protected guard={!introSeen}>
