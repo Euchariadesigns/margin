@@ -40,6 +40,7 @@ import { GridIcon, MoreIcon, OneNoteIcon } from '@/components/ui/icons';
 import { RoundButton } from '@/components/ui/round-button';
 import { TopBar } from '@/components/ui/top-bar';
 import { QuestionText } from '@/components/ui/text';
+import { fillWithSampleNotes } from '@/data/sample-notes';
 import { listSessions, type SavedSession } from '@/data/sessions';
 import { localDayKey } from '@/lib/dates';
 import { weekStartKey } from '@/logic/weeks';
@@ -56,15 +57,21 @@ export default function NotesScreen() {
   const [notes, setNotes] = useState<SavedSession[] | null>(null);
   const [view, setView] = useState<Layout>('focus');
 
+  const reload = useCallback(() => {
+    listSessions(db).then((newestFirst) => setNotes([...newestFirst].reverse()));
+  }, [db]);
+
   // Reload every time this tab is opened.
-  useFocusEffect(
-    useCallback(() => {
-      listSessions(db).then((newestFirst) => setNotes([...newestFirst].reverse()));
-    }, [db]),
-  );
+  useFocusEffect(reload);
+
+  async function fillWithSamples() {
+    setNotes(null);
+    await fillWithSampleNotes(db);
+    reload();
+  }
 
   if (notes === null) return <PaperBackground />;
-  if (notes.length === 0) return <EmptyNotes />;
+  if (notes.length === 0) return <EmptyNotes onFillWithSamples={fillWithSamples} />;
 
   const switchButton = (
     <RoundButton

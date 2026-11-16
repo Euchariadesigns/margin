@@ -9,12 +9,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BlankPage } from '@/components/blank-page';
 import { PaperBackground } from '@/components/paper-background';
-import { PillButton } from '@/components/ui/pill-button';
+import { PillButton, TextButton } from '@/components/ui/pill-button';
 import { TopBar } from '@/components/ui/top-bar';
 import { BodyText } from '@/components/ui/text';
 import { layout } from '@/theme/tokens';
 
-export function EmptyNotes() {
+export function EmptyNotes({ onFillWithSamples }: { onFillWithSamples?: () => void }) {
   const insets = useSafeAreaInsets();
   return (
     <PaperBackground>
@@ -27,6 +27,10 @@ export function EmptyNotes() {
             Your notes will live here. Answer today’s question to write your first one.
           </BodyText>
           <PillButton label="Today’s question" onPress={() => router.navigate('/')} />
+          {/* Only while developing: fill Notes with sample notes to review the design. */}
+          {__DEV__ && onFillWithSamples && (
+            <TextButton label="Fill with sample notes (test)" onPress={onFillWithSamples} />
+          )}
         </View>
         <View style={styles.spacerBelow} />
       </View>

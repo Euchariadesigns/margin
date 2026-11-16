@@ -19,7 +19,8 @@ export function keepPhoto(tempUri: string): string {
   const folder = new Directory(Paths.document, PAGES_FOLDER);
   if (!folder.exists) folder.create({ intermediates: true });
 
-  const name = `${PAGES_FOLDER}/${Date.now()}.jpg`;
+  // The time plus a few random letters, so two photos never share a name.
+  const name = `${PAGES_FOLDER}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
   new File(tempUri).move(new File(Paths.document, name));
   return name;
 }
