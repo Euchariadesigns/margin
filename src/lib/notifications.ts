@@ -135,6 +135,30 @@ export async function scheduleThinkingDoneAlert(at: Date): Promise<void> {
   }
 }
 
+/**
+ * TESTING ONLY: what's going on with the "Now, write." alert, in words,
+ * so it can be checked on the phone while developing.
+ */
+export async function describeThinkingDoneAlert(): Promise<string> {
+  try {
+    const permission = await Notifications.getPermissionsAsync();
+    if (!permission.granted) {
+      return permission.canAskAgain
+        ? 'Alerts: not allowed yet (Margin will ask when you tap Start).'
+        : 'Alerts: turned off for this app in the phone’s Settings, so none can arrive.';
+    }
+    const planned = await Notifications.getAllScheduledNotificationsAsync();
+    const alert = planned.find((n) => n.identifier === THINKING_DONE_ID);
+    if (!alert) return 'Alerts: allowed, but no “Now, write.” alert is set.';
+    const trigger = alert.trigger as { date?: number | string; value?: number } | null;
+    const at = trigger?.date ?? trigger?.value;
+    const time = at ? new Date(at).toLocaleTimeString() : 'a set time';
+    return `Alerts: allowed. “Now, write.” is set for ${time}.`;
+  } catch (error) {
+    return `Alerts: couldn’t check (${String(error)}).`;
+  }
+}
+
 /** Cancels a pending "Go start writing" alert, if any. Never throws. */
 export async function cancelThinkingDoneAlert(): Promise<void> {
   try {
