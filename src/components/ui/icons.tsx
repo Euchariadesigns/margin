@@ -45,7 +45,7 @@ export function CameraIcon({ color = brand.onButton }: { color?: string }) {
 
 /** Settings, on Practice. */
 export function GearIcon() {
-  return <SystemIcon name={{ ios: 'gearshape', android: 'settings' }} />;
+  return <SystemIcon name={{ ios: 'gearshape', android: 'settings' }} size={22} />;
 }
 
 /** The bell on "Set reminder", white. */
@@ -71,12 +71,12 @@ export function ChevronIcon() {
 
 /** Switch Notes to the grid. */
 export function GridIcon() {
-  return <SystemIcon name={{ ios: 'square.grid.2x2', android: 'grid_view' }} />;
+  return <SystemIcon name={{ ios: 'square.grid.2x2', android: 'grid_view' }} size={22} />;
 }
 
 /** Switch Notes to one note at a time. */
 export function OneNoteIcon() {
-  return <SystemIcon name={{ ios: 'rectangle.portrait', android: 'crop_portrait' }} />;
+  return <SystemIcon name={{ ios: 'rectangle.portrait', android: 'crop_portrait' }} size={22} />;
 }
 
 /** The ••• on a note in the grid. */

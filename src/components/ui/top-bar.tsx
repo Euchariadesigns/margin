@@ -24,7 +24,7 @@ export function TopBar({
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.bar, { marginTop: insets.top + 16 }]}>
+    <View style={[styles.bar, { marginTop: insets.top + 12 }]}>
       {title ? (
         <View style={styles.titleWrap} pointerEvents="none">
           <Eyebrow accessibilityRole="header">{title}</Eyebrow>
