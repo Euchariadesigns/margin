@@ -9,6 +9,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { Button, Image, ScrollView, StyleSheet, View } from 'react-native';
 
+import { EmptyNotes } from '@/components/empty-notes';
 import { PlainScreen, PlainText, PlainTitle } from '@/components/plain-screen';
 import { deleteAllPhotos, photoUri } from '@/data/photos';
 import { deleteAllSessions, listSessions, type SavedSession } from '@/data/sessions';
@@ -33,7 +34,8 @@ function weekTitle(week: Week, today: string): string {
 
 export default function NotesScreen() {
   const db = useSQLiteContext();
-  const [sessions, setSessions] = useState<SavedSession[]>([]);
+  // null while loading, so the empty screen doesn't flash.
+  const [sessions, setSessions] = useState<SavedSession[] | null>(null);
   const { replayIntro } = useIntroGate();
 
   const reload = useCallback(() => {
@@ -53,6 +55,10 @@ export default function NotesScreen() {
     await syncReminders(db);
     await replayIntro();
   }
+
+  if (sessions === null) return null;
+  // No notes yet: the designed empty screen.
+  if (sessions.length === 0) return <EmptyNotes />;
 
   const today = localDayKey();
   const weeks = groupByWeek(sessions);
