@@ -1,10 +1,15 @@
-/** Icons: the two drawn in Figma, plus the system camera symbol. */
+/**
+ * Icons. Two are drawn in Figma (the X and the clock); the rest are the
+ * phone's own symbols (SF Symbols on iPhone, Material on Android), which
+ * stay crisp at any size and match the system.
+ */
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
+import type { ComponentProps } from 'react';
 
 import { brand } from '@/theme/tokens';
 
-/** The X for leaving a session (Figma "cancel-01"). */
+/** The X for leaving a screen (Figma "cancel-01"). */
 export function CloseIcon() {
   return (
     <Image source={require('@/assets/images/icons/close.svg')} style={{ width: 20, height: 20 }} />
@@ -18,13 +23,63 @@ export function ClockIcon() {
   );
 }
 
-/** The camera on the photo button (Figma uses the system camera symbol). */
-export function CameraIcon() {
+type SymbolName = ComponentProps<typeof SymbolView>['name'];
+
+/** A system symbol, dark by default. */
+function Symbol({
+  name,
+  size = 20,
+  color = brand.ink,
+}: {
+  name: SymbolName;
+  size?: number;
+  color?: string;
+}) {
+  return <SymbolView name={name} size={size} tintColor={color} />;
+}
+
+/** The camera on the photo buttons, white (for the dark button). */
+export function CameraIcon({ color = brand.onButton }: { color?: string }) {
+  return <Symbol name={{ ios: 'camera', android: 'photo_camera' }} size={22} color={color} />;
+}
+
+/** Settings, on Practice. */
+export function GearIcon() {
+  return <Symbol name={{ ios: 'gearshape', android: 'settings' }} />;
+}
+
+/** The bell on "Set reminder", white. */
+export function BellIcon() {
+  return <Symbol name={{ ios: 'bell', android: 'notifications' }} color={brand.onButton} />;
+}
+
+/** Share Margin. */
+export function ShareIcon() {
+  return <Symbol name={{ ios: 'square.and.arrow.up', android: 'ios_share' }} />;
+}
+
+/** The small arrow at the end of a tappable row. */
+export function ChevronIcon() {
   return (
-    <SymbolView
-      name={{ ios: 'camera', android: 'photo_camera' }}
-      size={22}
-      tintColor={brand.onButton}
+    <Symbol
+      name={{ ios: 'chevron.right', android: 'chevron_right' }}
+      size={14}
+      color={brand.inkSoft}
     />
   );
+}
+
+/** Switch Notes to the grid. */
+export function GridIcon() {
+  return <Symbol name={{ ios: 'square.grid.2x2', android: 'grid_view' }} />;
+}
+
+/** Switch Notes to one note at a time. */
+export function OneNoteIcon() {
+  return <Symbol name={{ ios: 'rectangle.portrait', android: 'crop_portrait' }} />;
+}
+
+/** The ••• on a note in the grid. */
+export function MoreIcon({ color = brand.inkSoft }: { color?: string }) {
+  return <Symbol name={{ ios: 'ellipsis', android: 'more_horiz' }} size={16} color={color} />;
 }

@@ -2,25 +2,31 @@
  * Practice: today's question (Figma: "practice screen").
  *
  * - "Close today's gap" at the top: the reason Margin exists, every day.
+ *   The gear on the right opens Settings.
  * - The question, big, in the serif.
  * - How it works, in a card: only on the first few days, after that
  *   people know and it would just be noise.
  * - "Start · 10 min" opens the session. The question glides into it.
  *
- * Also shows: a session already in progress ("Continue"), done for today,
- * and the rare "all questions done" state.
+ * Also shows: a session already in progress ("Continue"), "Gap closed."
+ * once today's note is saved (with a peek at it), and the rare "More
+ * soon." when every question has been answered.
  */
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useRef, type ComponentRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BlankPage } from '@/components/blank-page';
+import { NotePicture } from '@/components/note-visuals';
 import { PaperBackground } from '@/components/paper-background';
 import { Card } from '@/components/ui/card';
-import { ClockIcon } from '@/components/ui/icons';
+import { ClockIcon, GearIcon } from '@/components/ui/icons';
 import { PillButton, TextButton } from '@/components/ui/pill-button';
-import { BodyText, Eyebrow, Headline, QuestionText } from '@/components/ui/text';
+import { RoundButton } from '@/components/ui/round-button';
+import { TopBar } from '@/components/ui/top-bar';
+import { BodyText, Headline, QuestionText } from '@/components/ui/text';
 import { DEV_THINKING_MINUTES } from '@/config';
 import { rememberQuestionPosition } from '@/logic/question-handoff';
 import { usePractice } from '@/logic/use-practice';
@@ -31,7 +37,7 @@ const SHOW_HOW_IT_WORKS_UNTIL_DAY = 3;
 
 export default function PracticeScreen() {
   const insets = useSafeAreaInsets();
-  const { loading, today, active, actions } = usePractice();
+  const { loading, today, active, latest, actions } = usePractice();
   const questionRef = useRef<ComponentRef<typeof View>>(null);
   const questionY = useRef<number | null>(null);
 
@@ -89,8 +95,24 @@ export default function PracticeScreen() {
   } else if (today?.kind === 'doneForToday') {
     content = (
       <>
-        <Headline>Gap closed.</Headline>
-        <BodyText style={styles.center}>Your next question arrives after midnight.</BodyText>
+        {latest && (
+          <Pressable
+            onPress={() => router.push(`/note/${latest.id}`)}
+            accessibilityRole="button"
+            accessibilityLabel="See today’s note"
+            style={({ pressed }) => [styles.peek, pressed && styles.pressed]}>
+            <NotePicture note={latest} lines={5} />
+          </Pressable>
+        )}
+        <View style={styles.doneText}>
+          <Headline>Gap closed.</Headline>
+          <BodyText style={styles.center}>
+            See you tomorrow. Your next question arrives after midnight.
+          </BodyText>
+        </View>
+        {latest && (
+          <TextButton label="See today’s note" onPress={() => router.push(`/note/${latest.id}`)} />
+        )}
         {/* Only while developing, so the flow can be tried again and again. */}
         {__DEV__ && (
           <TextButton label="Practice again (test)" onPress={actions.startOverForTesting} />
@@ -100,6 +122,7 @@ export default function PracticeScreen() {
   } else if (today?.kind === 'allDone') {
     content = (
       <>
+        <BlankPage />
         <Headline>More soon.</Headline>
         <BodyText style={styles.center}>
           You’ve answered every question so far. New ones are on their way.
@@ -111,9 +134,17 @@ export default function PracticeScreen() {
   return (
     <PaperBackground>
       <StatusBar style="dark" />
-      <View
-        style={[styles.screen, { paddingTop: insets.top + 28, paddingBottom: insets.bottom + 16 }]}>
-        <Eyebrow>Close today’s gap</Eyebrow>
+      <TopBar
+        title="Close today’s gap"
+        right={
+          <RoundButton
+            icon={<GearIcon />}
+            label="Settings"
+            onPress={() => router.push('/settings')}
+          />
+        }
+      />
+      <View style={[styles.screen, { paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.spacer} />
         <View style={styles.group}>{content}</View>
         <View style={styles.spacerBelow} />
@@ -135,4 +166,18 @@ const styles = StyleSheet.create({
   // Extra room above the button, so it doesn't crowd the text.
   buttonGap: { marginTop: 24 },
   center: { textAlign: 'center' },
+  // Today's note, small and slightly tilted, like a page set down on the desk.
+  peek: {
+    alignSelf: 'center',
+    width: 112,
+    height: 150,
+    borderRadius: 14,
+    borderWidth: 4,
+    borderColor: '#FFFFFF',
+    overflow: 'hidden',
+    transform: [{ rotate: '-3deg' }],
+    boxShadow: '0px 2px 10px rgba(0, 0, 0, 0.08), 0px 0px 0px 0.6px rgba(0, 0, 0, 0.05)',
+  },
+  pressed: { opacity: 0.85 },
+  doneText: { gap: 12 },
 });

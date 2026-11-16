@@ -26,6 +26,12 @@ const REMINDER_CHANNEL_ID = 'daily-reminder';
 /** Upper bound on reminders planned ahead (we use 7). */
 const MAX_REMINDERS = 14;
 
+/** The daily reminder's words (also shown as a preview when offering it). */
+export const DAILY_REMINDER_TEXT = {
+  title: 'Today’s question is ready',
+  body: 'Take a few quiet minutes with it.',
+} as const;
+
 /** Call once when the app starts. */
 export function setUpNotifications(): void {
   // Show alerts even while Margin is open.
@@ -77,10 +83,8 @@ export async function scheduleDailyReminders(times: Date[]): Promise<void> {
       times.slice(0, MAX_REMINDERS).map((date, i) =>
         Notifications.scheduleNotificationAsync({
           identifier: `${REMINDER_ID_PREFIX}${i}`,
-          // PLACEHOLDER COPY: to be refined with the designs.
           content: {
-            title: 'Today’s prompt is ready',
-            body: 'Take a few minutes to sit with it.',
+            ...DAILY_REMINDER_TEXT,
             data: { url: '/' }, // tapping it opens Practice
           },
           trigger: {

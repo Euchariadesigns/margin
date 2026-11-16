@@ -6,7 +6,7 @@
  *    The screen stays on, so the timer is there when they glance at it.
  * 2. Time's up: a soft piano chord and a gentle vibration. The question
  *    glides down, and "Now, write." appears with how to finish.
- * 3. Photo: the camera, then a look at the photo before saving.
+ * 3. Photo: the camera, then a look at the photo before saving (photo-flow).
  *
  * The question glides in from the Practice screen when the session opens,
  * and glides to its new place when thinking ends: it's the same thought
@@ -16,7 +16,6 @@
  */
 import { useAudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
-import { Image } from 'expo-image';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Redirect, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -36,14 +35,13 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Countdown } from '@/components/countdown';
-import { PageCamera } from '@/components/page-camera';
 import { PaperBackground } from '@/components/paper-background';
+import { PhotoFlow } from '@/components/photo-flow';
 import { ReminderOffer } from '@/components/reminder-offer';
 import { Card } from '@/components/ui/card';
 import { CameraIcon, CloseIcon } from '@/components/ui/icons';
-import { PillButton, TextButton } from '@/components/ui/pill-button';
+import { PillButton } from '@/components/ui/pill-button';
 import { BodyText, Headline, QuestionText } from '@/components/ui/text';
-import { discardTempPhoto } from '@/data/photos';
 import type { ReminderTime } from '@/data/settings';
 import { questionStartPosition } from '@/logic/question-handoff';
 import { usePractice } from '@/logic/use-practice';
@@ -60,7 +58,6 @@ export default function SessionScreen() {
   const insets = useSafeAreaInsets();
   const { loading, active, stage, actions } = usePractice();
   const [capturing, setCapturing] = useState(false);
-  const [tempPhoto, setTempPhoto] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   // Set once we're on our way out, so the screen doesn't also redirect.
   const [leaving, setLeaving] = useState(false);
@@ -70,18 +67,11 @@ export default function SessionScreen() {
   useTimeUpMoment(thinking);
   useKeepAwakeWhile(thinking);
 
-  function resetCapture() {
-    if (tempPhoto) discardTempPhoto(tempPhoto);
-    setTempPhoto(null);
-    setCapturing(false);
-  }
-
   async function save(photo: string | null) {
     setSaving(true);
     setLeaving(true);
     try {
       const suggestedReminder = await actions.saveSession(photo);
-      setTempPhoto(null);
       setCapturing(false);
       if (suggestedReminder) setReminderOffer(suggestedReminder);
       else router.back();
@@ -104,7 +94,6 @@ export default function SessionScreen() {
           style: 'destructive',
           onPress: async () => {
             setLeaving(true);
-            resetCapture();
             await actions.stopSession();
             router.back();
           },
@@ -121,6 +110,18 @@ export default function SessionScreen() {
   // Nothing in progress (e.g. opened from an old alert): back to Practice.
   if (!loading && !active && !leaving) return <Redirect href="/" />;
 
+  // Taking the photo: its own full screen. The X goes back to "Now, write."
+  if (capturing && active) {
+    return (
+      <PhotoFlow
+        onSave={(photo) => save(photo)}
+        onCancel={() => setCapturing(false)}
+        onSaveWithoutPhoto={() => save(null)}
+        saving={saving}
+      />
+    );
+  }
+
   const screenPadding = { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 16 };
 
   return (
@@ -136,7 +137,7 @@ export default function SessionScreen() {
           <CloseIcon />
         </Pressable>
 
-        {active && stage && !capturing && !tempPhoto && (
+        {active && stage && (
           <>
             <View style={styles.spacer} />
 
@@ -188,27 +189,6 @@ export default function SessionScreen() {
               </Animated.View>
             )}
           </>
-        )}
-
-        {capturing && !tempPhoto && (
-          <View style={styles.capture}>
-            <PageCamera onCaptured={setTempPhoto} onSaveWithoutPhoto={() => save(null)} />
-            <TextButton label="Back" onPress={resetCapture} />
-          </View>
-        )}
-
-        {tempPhoto && (
-          <View style={styles.capture}>
-            <Image source={{ uri: tempPhoto }} style={styles.review} contentFit="cover" />
-            <PillButton label="Save page" onPress={() => save(tempPhoto)} disabled={saving} />
-            <TextButton
-              label="Retake"
-              onPress={() => {
-                discardTempPhoto(tempPhoto);
-                setTempPhoto(null);
-              }}
-            />
-          </View>
         )}
       </View>
     </PaperBackground>
@@ -283,6 +263,4 @@ const styles = StyleSheet.create({
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: brand.hairline },
   timer: { marginTop: 32, gap: 2 },
   justThink: { color: brand.ink },
-  capture: { flex: 1, gap: 16, paddingTop: 16 },
-  review: { flex: 1, borderRadius: layout.cardRadius },
 });

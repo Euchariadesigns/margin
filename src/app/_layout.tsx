@@ -2,7 +2,8 @@
  * The app's outer frame.
  * - The database is opened here once, so every screen can use it.
  * - "(tabs)" holds the two main areas: Practice and Notes.
- * - "settings" is the small settings view, opened on top of the tabs.
+ * - "settings" slides up from the gear on Practice.
+ * - "note/[id]" is one note, opened full screen from Notes.
  * - "session" is a thinking + writing session, full screen over the tabs.
  * - "intro" is the welcome write-up, available only until it's been seen.
  *   Once they tap "Get started", the app switches to the tabs for good.
@@ -78,7 +79,16 @@ function AppStack() {
           </Stack.Protected>
           <Stack.Protected guard={introSeen}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+            {/* Settings slides up over Practice; the X closes it. */}
+            <Stack.Screen
+              name="settings"
+              options={{ headerShown: false, presentation: 'fullScreenModal' }}
+            />
+            {/* One note, full screen. */}
+            <Stack.Screen
+              name="note/[id]"
+              options={{ headerShown: false, presentation: 'fullScreenModal' }}
+            />
             {/* The session: full screen, no tab bar, fades in so the
                 question can glide across from Practice. */}
             <Stack.Screen

@@ -22,7 +22,7 @@ import {
   type ActiveSession,
 } from '@/data/active-session';
 import { deleteAllPhotos, deletePhoto, keepPhoto } from '@/data/photos';
-import { countSessions, deleteAllSessions, listSessions } from '@/data/sessions';
+import { countSessions, deleteAllSessions, listSessions, type SavedSession } from '@/data/sessions';
 import { hasOfferedReminder, resetReminderSettings, type ReminderTime } from '@/data/settings';
 import { localDayKey, msUntilNextMidnight } from '@/lib/dates';
 import {
@@ -37,7 +37,8 @@ import { syncReminders } from './reminders';
 import { getSessionStage, thinkingEndsAt } from './session-stage';
 import { groupByWeek, nextWeeklyRecap } from './weeks';
 
-type Loaded = { today: TodayState; active: ActiveSession | null };
+/** `latest` is the most recent saved note (for "Gap closed"). */
+type Loaded = { today: TodayState; active: ActiveSession | null; latest: SavedSession | null };
 
 export function usePractice() {
   const db = useSQLiteContext();
@@ -46,7 +47,11 @@ export function usePractice() {
 
   const refresh = useCallback(async () => {
     const [history, active] = await Promise.all([listSessions(db), getActiveSession(db)]);
-    setLoaded({ today: getTodayState(promptOrder, history, localDayKey()), active });
+    setLoaded({
+      today: getTodayState(promptOrder, history, localDayKey()),
+      active,
+      latest: history[0] ?? null,
+    });
     setNow(new Date());
 
     // Keep Monday's "Your week in Margin" alert up to date.
@@ -162,6 +167,7 @@ export function usePractice() {
     loading: loaded === null,
     today: loaded?.today ?? null,
     active: loaded?.active ?? null,
+    latest: loaded?.latest ?? null,
     stage,
     actions,
   };

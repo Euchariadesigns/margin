@@ -81,3 +81,18 @@ export async function listSessions(db: SQLiteDatabase): Promise<SavedSession[]> 
   );
   return rows.map(fromRow);
 }
+
+/** One saved session, or null if it doesn't exist (any more). */
+export async function getSession(db: SQLiteDatabase, id: number): Promise<SavedSession | null> {
+  const row = await db.getFirstAsync<SessionRow>('SELECT * FROM sessions WHERE id = ?', id);
+  return row ? fromRow(row) : null;
+}
+
+/** Sets (or replaces) the photo of a saved session. */
+export async function setSessionPhoto(
+  db: SQLiteDatabase,
+  id: number,
+  photoName: string,
+): Promise<void> {
+  await db.runAsync('UPDATE sessions SET photo_uri = ? WHERE id = ?', photoName, id);
+}
