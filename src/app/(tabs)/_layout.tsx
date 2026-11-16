@@ -1,24 +1,16 @@
 /**
- * The bottom tab bar with Margin's two main areas. It's the phone's own
- * tab bar (the floating glass one on newer iPhones), with a label under
- * each icon so the two are easy to tell apart.
+ * Margin's two main areas, Practice and Notes, with Margin's own tab bar
+ * (the white pill from the Figma design; see components/tab-bar).
  */
-import { NativeTabs } from 'expo-router/native-tabs';
+import { Tabs } from 'expo-router';
+
+import { TabBar } from '@/components/tab-bar';
 
 export default function TabsLayout() {
   return (
-    <NativeTabs>
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Icon sf="pencil.and.scribble" md="edit_note" />
-        <NativeTabs.Trigger.Label>Practice</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="notes">
-        <NativeTabs.Trigger.Icon
-          sf={{ default: 'book.closed', selected: 'book.closed.fill' }}
-          md="menu_book"
-        />
-        <NativeTabs.Trigger.Label>Notes</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-    </NativeTabs>
+    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />}>
+      <Tabs.Screen name="index" options={{ title: 'Practice' }} />
+      <Tabs.Screen name="notes" options={{ title: 'Notes' }} />
+    </Tabs>
   );
 }

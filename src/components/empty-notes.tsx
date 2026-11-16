@@ -5,21 +5,21 @@
  */
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BlankPage } from '@/components/blank-page';
 import { PaperBackground } from '@/components/paper-background';
+import { useTabBarRoom } from '@/components/tab-bar';
 import { PillButton, TextButton } from '@/components/ui/pill-button';
 import { TopBar } from '@/components/ui/top-bar';
 import { BodyText } from '@/components/ui/text';
 import { layout } from '@/theme/tokens';
 
 export function EmptyNotes({ onFillWithSamples }: { onFillWithSamples?: () => void }) {
-  const insets = useSafeAreaInsets();
+  const tabBarRoom = useTabBarRoom();
   return (
     <PaperBackground>
       <TopBar title="Notes" />
-      <View style={[styles.screen, { paddingBottom: insets.bottom + 16 }]}>
+      <View style={[styles.screen, { paddingBottom: tabBarRoom }]}>
         <View style={styles.spacer} />
         <View style={styles.group}>
           <BlankPage />

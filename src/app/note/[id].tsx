@@ -14,14 +14,15 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { longDate, NotePicture } from '@/components/note-visuals';
 import { PaperBackground } from '@/components/paper-background';
 import { PhotoFlow } from '@/components/photo-flow';
-import { CameraIcon, CloseIcon } from '@/components/ui/icons';
+import { CameraIcon } from '@/components/ui/icons';
 import { PillButton, TextButton } from '@/components/ui/pill-button';
+import { CloseButton } from '@/components/ui/round-button';
 import { TopBar } from '@/components/ui/top-bar';
 import { QuestionText } from '@/components/ui/text';
 import { deletePhoto, keepPhoto } from '@/data/photos';
@@ -83,15 +84,7 @@ export default function NoteScreen() {
       <StatusBar style="dark" />
       <TopBar
         title={longDate(note.day)}
-        left={
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={16}
-            accessibilityRole="button"
-            accessibilityLabel="Close">
-            <CloseIcon />
-          </Pressable>
-        }
+        left={<CloseButton onPress={() => router.back()} label="Close" />}
       />
       <View style={[styles.screen, { paddingBottom: insets.bottom + 16 }]}>
         <View style={styles.page}>

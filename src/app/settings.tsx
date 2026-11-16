@@ -15,7 +15,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PaperBackground } from '@/components/paper-background';
 import { TimeField } from '@/components/time-field';
 import { Card } from '@/components/ui/card';
-import { ChevronIcon, CloseIcon, ShareIcon } from '@/components/ui/icons';
+import { ChevronIcon, ShareIcon } from '@/components/ui/icons';
+import { CloseButton } from '@/components/ui/round-button';
 import { TopBar } from '@/components/ui/top-bar';
 import { getReminderTime, setReminderTime, type ReminderTime } from '@/data/settings';
 import { ensureNotificationPermission } from '@/lib/notifications';
@@ -50,18 +51,7 @@ export default function SettingsScreen() {
   return (
     <PaperBackground>
       <StatusBar style="dark" />
-      <TopBar
-        title="Settings"
-        left={
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={16}
-            accessibilityRole="button"
-            accessibilityLabel="Close">
-            <CloseIcon />
-          </Pressable>
-        }
-      />
+      <TopBar title="Settings" left={<CloseButton onPress={() => router.back()} label="Close" />} />
       {loaded && (
         <View style={[styles.screen, { paddingBottom: insets.bottom + 16 }]}>
           <Group label="Reminder" note="No reminder on days you’ve already practised.">

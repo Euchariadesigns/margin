@@ -20,7 +20,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Redirect, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import Animated, {
   FadeIn,
   FadeOut,
@@ -39,8 +39,9 @@ import { PaperBackground } from '@/components/paper-background';
 import { PhotoFlow } from '@/components/photo-flow';
 import { ReminderOffer } from '@/components/reminder-offer';
 import { Card } from '@/components/ui/card';
-import { CameraIcon, CloseIcon } from '@/components/ui/icons';
+import { CameraIcon } from '@/components/ui/icons';
 import { PillButton } from '@/components/ui/pill-button';
+import { CloseButton } from '@/components/ui/round-button';
 import { BodyText, Headline, QuestionText } from '@/components/ui/text';
 import type { ReminderTime } from '@/data/settings';
 import { questionStartPosition } from '@/logic/question-handoff';
@@ -128,14 +129,9 @@ export default function SessionScreen() {
     <PaperBackground>
       <StatusBar style="dark" />
       <View style={[styles.screen, screenPadding]}>
-        <Pressable
-          onPress={confirmStop}
-          hitSlop={16}
-          accessibilityRole="button"
-          accessibilityLabel="Stop session"
-          style={styles.close}>
-          <CloseIcon />
-        </Pressable>
+        <View style={styles.close}>
+          <CloseButton onPress={confirmStop} label="Stop session" />
+        </View>
 
         {active && stage && (
           <>
@@ -255,7 +251,7 @@ function useKeepAwakeWhile(on: boolean) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: layout.screenMargin },
-  close: { alignSelf: 'flex-start', padding: 2 },
+  close: { alignSelf: 'flex-start' },
   spacer: { flex: 1 },
   center: { textAlign: 'center' },
   writeIntro: { gap: 24, marginBottom: 4 },

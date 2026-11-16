@@ -6,6 +6,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
+import { CloseIcon } from '@/components/ui/icons';
+
 export const ROUND_BUTTON_SIZE = 44;
 
 export function RoundButton({
@@ -42,3 +44,8 @@ const styles = StyleSheet.create({
   },
   pressed: { transform: [{ scale: 0.94 }], opacity: 0.85 },
 });
+
+/** The X, in the same round frame as every other top button. */
+export function CloseButton({ onPress, label = 'Close' }: { onPress: () => void; label?: string }) {
+  return <RoundButton icon={<CloseIcon />} onPress={onPress} label={label} />;
+}

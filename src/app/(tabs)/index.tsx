@@ -16,11 +16,11 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useRef, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BlankPage } from '@/components/blank-page';
 import { NotePicture } from '@/components/note-visuals';
 import { PaperBackground } from '@/components/paper-background';
+import { useTabBarRoom } from '@/components/tab-bar';
 import { Card } from '@/components/ui/card';
 import { ClockIcon, GearIcon } from '@/components/ui/icons';
 import { PillButton, TextButton } from '@/components/ui/pill-button';
@@ -36,7 +36,7 @@ import { layout } from '@/theme/tokens';
 const SHOW_HOW_IT_WORKS_UNTIL_DAY = 3;
 
 export default function PracticeScreen() {
-  const insets = useSafeAreaInsets();
+  const tabBarRoom = useTabBarRoom();
   const { loading, today, active, latest, actions } = usePractice();
   const questionRef = useRef<ComponentRef<typeof View>>(null);
   const questionY = useRef<number | null>(null);
@@ -144,7 +144,7 @@ export default function PracticeScreen() {
           />
         }
       />
-      <View style={[styles.screen, { paddingBottom: insets.bottom + 16 }]}>
+      <View style={[styles.screen, { paddingBottom: tabBarRoom }]}>
         <View style={styles.spacer} />
         <View style={styles.group}>{content}</View>
         <View style={styles.spacerBelow} />

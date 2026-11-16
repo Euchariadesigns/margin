@@ -31,11 +31,11 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyNotes } from '@/components/empty-notes';
 import { longDate, NotePicture, shortDate } from '@/components/note-visuals';
 import { PaperBackground } from '@/components/paper-background';
+import { useTabBarRoom } from '@/components/tab-bar';
 import { GridIcon, MoreIcon, OneNoteIcon } from '@/components/ui/icons';
 import { RoundButton } from '@/components/ui/round-button';
 import { TopBar } from '@/components/ui/top-bar';
@@ -109,7 +109,7 @@ const THUMB_STEP = THUMB + THUMB_GAP;
 
 function FocusView({ notes, switchButton }: { notes: SavedSession[]; switchButton: ReactNode }) {
   const { width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+  const tabBarRoom = useTabBarRoom();
   const [index, setIndex] = useState(notes.length - 1); // newest
   const stripPlaced = useRef(false);
   const [areaHeight, setAreaHeight] = useState(0);
@@ -187,7 +187,7 @@ function FocusView({ notes, switchButton }: { notes: SavedSession[]; switchButto
         )}
       />
       {/* Room for the tab bar. */}
-      <View style={{ height: insets.bottom + 16 }} />
+      <View style={{ height: tabBarRoom - 16 }} />
     </>
   );
 }
@@ -232,7 +232,7 @@ function FocusCard({ note, width, height }: { note: SavedSession; width: number;
 
 function GridView({ notes, switchButton }: { notes: SavedSession[]; switchButton: ReactNode }) {
   const { width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+  const tabBarRoom = useTabBarRoom();
   const [range, setRange] = useState<'week' | 'all'>('week');
   const today = localDayKey();
   const thisWeek = weekStartKey(today);
@@ -258,7 +258,7 @@ function GridView({ notes, switchButton }: { notes: SavedSession[]; switchButton
         keyExtractor={(n) => String(n.id)}
         numColumns={2}
         columnWrapperStyle={styles.gridRow}
-        contentContainerStyle={[styles.grid, { paddingBottom: insets.bottom + 20 }]}
+        contentContainerStyle={[styles.grid, { paddingBottom: tabBarRoom }]}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <Text style={styles.emptyWeek}>No notes yet this week. Today’s question is waiting.</Text>

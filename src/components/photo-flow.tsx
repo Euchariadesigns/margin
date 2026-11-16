@@ -19,8 +19,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PaperBackground } from '@/components/paper-background';
 import { Card } from '@/components/ui/card';
-import { CameraIcon, CloseIcon } from '@/components/ui/icons';
+import { CameraIcon } from '@/components/ui/icons';
 import { PillButton, TextButton } from '@/components/ui/pill-button';
+import { CloseButton } from '@/components/ui/round-button';
 import { TopBar } from '@/components/ui/top-bar';
 import { BodyText, Headline } from '@/components/ui/text';
 import { discardTempPhoto } from '@/data/photos';
@@ -104,18 +105,7 @@ export function PhotoFlow({ onSave, onCancel, onSaveWithoutPhoto, saving }: Prop
 
   return (
     <PaperBackground>
-      <TopBar
-        title={title}
-        left={
-          <Pressable
-            onPress={cancel}
-            hitSlop={16}
-            accessibilityRole="button"
-            accessibilityLabel="Back">
-            <CloseIcon />
-          </Pressable>
-        }
-      />
+      <TopBar title={title} left={<CloseButton onPress={cancel} label="Back" />} />
       <Body>{content}</Body>
     </PaperBackground>
   );
