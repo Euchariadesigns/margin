@@ -35,11 +35,20 @@ describe('reading reveal', () => {
     expect(words.map((w) => w.text)).toEqual(['Read ', 'already, ', 'not ', 'yet.']);
   });
 
+  test('splits the note into its four paragraphs', () => {
+    const { words } = splitWords(introText);
+    expect(words[0].paragraph).toBe(0);
+    expect(words[words.length - 1].paragraph).toBe(3);
+    const firstOfSecond = words.find((w) => w.paragraph === 1);
+    expect(firstOfSecond?.text).toBe('I ');
+  });
+
   test('lingers a little at commas and longer at full stops', () => {
     expect(wordDuration('think ')).toBe(MS_PER_WORD);
     expect(wordDuration('through, ')).toBeGreaterThan(MS_PER_WORD);
     expect(wordDuration('down. ')).toBeGreaterThan(wordDuration('through, '));
     expect(wordDuration('better? ')).toBe(wordDuration('down. '));
+    expect(wordDuration('own.\n\n')).toBeGreaterThan(wordDuration('down. '));
   });
 
   test('read words are dark, the edge fades softly, the rest is grey', () => {

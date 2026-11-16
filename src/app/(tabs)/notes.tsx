@@ -1,5 +1,5 @@
 /**
- * Notebook: saved pages, grouped by week (Monday to Sunday), with a short
+ * Notes: saved pages, grouped by week (Monday to Sunday), with a short
  * summary of each week. "This week" is always at the top.
  * TEMPORARY plain screen until the Figma designs arrive. Wording is
  * placeholder copy too.
@@ -31,7 +31,7 @@ function weekTitle(week: Week, today: string): string {
   return `Week of ${shortDate(week.weekStart)}`;
 }
 
-export default function NotebookScreen() {
+export default function NotesScreen() {
   const db = useSQLiteContext();
   const [sessions, setSessions] = useState<SavedSession[]>([]);
   const { replayIntro } = useIntroGate();
@@ -68,7 +68,7 @@ export default function NotebookScreen() {
 
   return (
     <PlainScreen>
-      <PlainTitle>Notebook</PlainTitle>
+      <PlainTitle>Notes</PlainTitle>
       {/* Settings lives here until it gets its place in the designs. */}
       <Link href="/settings">
         <PlainText>Settings →</PlainText>

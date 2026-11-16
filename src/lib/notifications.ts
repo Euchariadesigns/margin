@@ -163,7 +163,7 @@ export async function scheduleWeeklyRecap(at: Date, pageCount: number): Promise<
       content: {
         title: 'Your week in Margin',
         body: `You filled ${pages} last week. Take a moment to look back.`,
-        data: { url: '/notebook' }, // tapping it opens the Notebook
+        data: { url: '/notes' }, // tapping it opens Notes
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,

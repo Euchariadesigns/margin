@@ -12,12 +12,12 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon sf="pencil.and.scribble" md="edit_note" />
         <NativeTabs.Trigger.Label>Practice</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="notebook">
+      <NativeTabs.Trigger name="notes">
         <NativeTabs.Trigger.Icon
           sf={{ default: 'book.closed', selected: 'book.closed.fill' }}
           md="menu_book"
         />
-        <NativeTabs.Trigger.Label>Notebook</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Notes</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>
   );

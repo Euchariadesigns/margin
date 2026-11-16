@@ -1,7 +1,7 @@
 /**
  * The app's outer frame.
  * - The database is opened here once, so every screen can use it.
- * - "(tabs)" holds the two main areas: Practice and Notebook.
+ * - "(tabs)" holds the two main areas: Practice and Notes.
  * - "settings" is the small settings view, opened on top of the tabs.
  * - "session" is a thinking + writing session, full screen over the tabs.
  * - "intro" is the welcome write-up, available only until it's been seen.

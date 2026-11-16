@@ -14,7 +14,8 @@
  */
 import type { IntroPiece } from '@/content/intro';
 
-export type Word = { text: string; accent: boolean };
+/** One word. `paragraph` counts from 0; a blank line starts the next one. */
+export type Word = { text: string; accent: boolean; paragraph: number };
 
 /**
  * A relaxed reading pace: the whole note turns dark in about 25 seconds.
@@ -25,6 +26,8 @@ export const MS_PER_WORD = 120;
 export const START_DELAY_MS = 900;
 const COMMA_PAUSE_MS = 90;
 const SENTENCE_PAUSE_MS = 220;
+/** A slightly longer breath at the end of a paragraph. */
+const PARAGRAPH_PAUSE_MS = 380;
 
 /**
  * How many words ahead of the edge fade from dark to grey. Small enough
@@ -39,15 +42,18 @@ export const EDGE_SPRING = { duration: 450, dampingRatio: 1 } as const;
 export function splitWords(pieces: IntroPiece[]): { words: Word[]; startsRead: number } {
   const words: Word[] = [];
   let startsRead = 0;
+  let paragraph = 0;
   for (const piece of pieces) {
     for (const text of piece.text.match(/\S+\s*|\s+/g) ?? []) {
       // A lone space (e.g. after "Margin") joins the word before it.
       if (!text.trim() && words.length > 0) {
         words[words.length - 1].text += text;
-        continue;
+      } else {
+        words.push({ text, accent: !!piece.accent, paragraph });
+        if (piece.startsRead) startsRead++;
       }
-      words.push({ text, accent: !!piece.accent });
-      if (piece.startsRead) startsRead++;
+      // A blank line after this word: the next word starts a new paragraph.
+      if (/\n\s*\n/.test(text)) paragraph++;
     }
   }
   return { words, startsRead };
@@ -55,6 +61,7 @@ export function splitWords(pieces: IntroPiece[]): { words: Word[]; startsRead: n
 
 /** How long to stay on a word before the edge moves to the next. */
 export function wordDuration(word: string): number {
+  if (/\n\s*\n/.test(word)) return MS_PER_WORD + PARAGRAPH_PAUSE_MS;
   const end = word.trimEnd().slice(-1);
   if (end !== '' && '.?!:'.includes(end)) return MS_PER_WORD + SENTENCE_PAUSE_MS;
   if (end === ',' || end === ';') return MS_PER_WORD + COMMA_PAUSE_MS;

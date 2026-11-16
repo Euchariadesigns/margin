@@ -1,24 +1,30 @@
 /**
  * The welcome intro, shown only the first time Margin is opened
- * (Figma: "intro page").
+ * (Figma: "intro page", frames 406:4235 and 596:7662).
  *
- * - The founder's note sits in a white card on the paper background.
+ * - The founder's note sits in a white card that fills the space between
+ *   the title and the button. The note scrolls inside the card.
  * - The page arrives gently: it fades in and drifts up a few points on a
  *   calm spring as the launch screen fades away.
  * - Reading animation: the note starts all grey, then turns dark from the
- *   first word on, gliding forward on a spring at reading pace (see
- *   reading-reveal).
- * - On small phones the card scrolls, and follows the dark part down,
- *   unless they've scrolled it themselves.
+ *   first word on, at reading pace (see reading-reveal). As it turns dark,
+ *   the note glides up inside the card, so the dark edge stays a little
+ *   below the middle, where the eyes are. At the end it settles on the
+ *   last lines and the founder's signature.
+ * - If they scroll the note themselves, it stops gliding on its own.
  * - "Get started" is always there at the bottom and can be tapped any time.
  */
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
+  cancelAnimation,
   interpolate,
   interpolateColor,
+  scrollTo,
+  useAnimatedReaction,
+  useAnimatedRef,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -39,10 +45,19 @@ import { brand, layout } from '@/theme/tokens';
 
 /** Sizes from the Figma design. */
 const ICON_SIZE = 49;
-const CARD_PADDING = layout.cardPadding;
-/** Bigger than the Figma 14, so the note is easy to read and the reveal easy to see. */
-const BODY_SIZE = 16;
+const CARD_WIDTH_IN_FIGMA = 333;
+const FIGMA_WIDTH = 375;
+const CARD_SIDE_MARGIN = (FIGMA_WIDTH - CARD_WIDTH_IN_FIGMA) / 2; // 21
+const BODY_SIZE = 14;
+const LINE_HEIGHT = BODY_SIZE * 1.7;
 const SQUIGGLE = { width: 9.76, height: 2.89 };
+/** The soft fade where the note slides under the card's top and bottom edges. */
+const EDGE_FADE = 20;
+
+/** Where the dark edge is kept while the note glides: 60% down the card. */
+const READING_LINE = 0.6;
+/** How the note glides up: smooth, no bounce. */
+const GLIDE = { duration: 1100, dampingRatio: 1 } as const;
 
 /**
  * How the page arrives as the launch screen fades: it drifts up a few
@@ -55,8 +70,10 @@ export default function IntroScreen() {
   const insets = useSafeAreaInsets();
   const { finishIntro } = useIntroGate();
   const { words, progress, read } = useReadingReveal(introText);
-  const { scrollRef, scrollProps, onCardLayout, onWordLayout } = useFollowReading(read);
+  const { scrollRef, onUserScroll, onViewLayout, onTextLayout, onParagraphLayout, onWordLayout } =
+    useFollowReading(read, words.length);
   const fullText = words.map((w) => w.text).join('');
+  const paragraphs = groupParagraphs(words);
   const spaceWidth = useSpaceWidth();
   const entrance = useEntrance();
 
@@ -64,47 +81,52 @@ export default function IntroScreen() {
     <PaperBackground>
       {/* The paper is always light, so the clock and battery stay dark. */}
       <StatusBar style="dark" />
-      {/* Laid out like the Figma frame. Phones taller than the design share
-          the extra space evenly: above the icon, between the card and the
-          button, and below the button. If the card doesn't fit (small
-          phones), it scrolls and the button stays at the bottom. */}
+      {/* The paper turns white towards the bottom, behind the button. */}
+      <View style={styles.bottomGlow} pointerEvents="none" />
       <Animated.View
         style={[
-          styles.group,
+          styles.page,
           { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) + 7 },
           entrance,
         ]}>
-        <View style={styles.spacer} />
-        <ScrollView
-          ref={scrollRef}
-          style={styles.scroll}
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
-          {...scrollProps}>
-          <View style={styles.header}>
-            <NotebookIcon size={ICON_SIZE} />
-            <Text style={styles.title} accessibilityRole="header">
-              {introTitle}
-            </Text>
-          </View>
+        <View style={styles.header}>
+          <NotebookIcon size={ICON_SIZE} />
+          <Text style={styles.title} accessibilityRole="header">
+            {introTitle}
+          </Text>
+        </View>
 
-          <View onLayout={onCardLayout}>
-            <Card style={styles.card}>
-              {/* One word per piece, so each can fade on its own. Screen
-                readers still read it as one paragraph. */}
+        <Card style={styles.card}>
+          <View style={styles.cardInside}>
+            <Animated.ScrollView
+              ref={scrollRef}
+              contentContainerStyle={styles.scrollContent}
+              showsVerticalScrollIndicator={false}
+              onLayout={onViewLayout}
+              onScrollBeginDrag={onUserScroll}>
+              {/* One word per piece, so each can change colour on its own.
+                  Screen readers still read it as one note. */}
               <View
-                style={[styles.words, { columnGap: spaceWidth.width }]}
+                style={styles.paragraphs}
+                onLayout={onTextLayout}
                 accessible
                 accessibilityLabel={fullText}>
                 {spaceWidth.meter}
-                {words.map((word, i) => (
-                  <ReadingWord
-                    key={i}
-                    word={word}
-                    index={i}
-                    progress={progress}
-                    onLayout={(e) => onWordLayout(i, e)}
-                  />
+                {paragraphs.map((paragraph, p) => (
+                  <View
+                    key={p}
+                    style={[styles.words, { columnGap: spaceWidth.width }]}
+                    onLayout={(e) => onParagraphLayout(p, e)}>
+                    {paragraph.map(({ word, index }) => (
+                      <ReadingWord
+                        key={index}
+                        word={word}
+                        index={index}
+                        progress={progress}
+                        onLayout={(e) => onWordLayout(index, word.paragraph, e)}
+                      />
+                    ))}
+                  </View>
                 ))}
               </View>
 
@@ -113,18 +135,27 @@ export default function IntroScreen() {
                 <Text style={[styles.signature, handwriting(16)]}>{introSignature}</Text>
                 <Squiggle />
               </View>
-            </Card>
+            </Animated.ScrollView>
+            <View style={[styles.edgeFade, styles.topFade]} pointerEvents="none" />
+            <View style={[styles.edgeFade, styles.bottomFade]} pointerEvents="none" />
           </View>
-        </ScrollView>
+        </Card>
 
-        <View style={[styles.spacer, styles.cardToButton]} />
         <View style={styles.footer}>
           <PillButton label={introButton} onPress={finishIntro} />
         </View>
-        <View style={styles.spacer} />
       </Animated.View>
     </PaperBackground>
   );
+}
+
+/** The words, grouped by paragraph, each keeping its place in the note. */
+function groupParagraphs(words: Word[]) {
+  const paragraphs: { word: Word; index: number }[][] = [];
+  words.forEach((word, index) => {
+    (paragraphs[word.paragraph] ??= []).push({ word, index });
+  });
+  return paragraphs;
 }
 
 /** The page's gentle arrival. With Reduce Motion on, it only fades in. */
@@ -195,59 +226,83 @@ function Squiggle() {
 }
 
 /**
- * Keeps the dark part of the text in view on small phones: when it
- * reaches the bottom of the visible area, the card scrolls up gently.
- * Stops following as soon as they scroll themselves.
+ * Glides the note up inside the card as it turns dark, keeping the dark
+ * edge at the reading line. Only ever moves forward, and stops for good
+ * once they scroll the note themselves.
  */
-function useFollowReading(read: number) {
-  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+function useFollowReading(read: number, wordCount: number) {
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const offset = useSharedValue(0);
   const userScrolled = useRef(false);
-  const scrollY = useRef(0);
+  const target = useRef(0);
   const viewHeight = useRef(0);
   const textTop = useRef(0);
-  const wordBottoms = useRef<number[]>([]);
+  const paragraphTops = useRef<number[]>([]);
+  const wordBottoms = useRef<{ paragraph: number; bottom: number }[]>([]);
+  const reduceMotion = useReducedMotion();
+
+  // Moves the note whenever `offset` changes (on the UI thread, smoothly).
+  useAnimatedReaction(
+    () => offset.value,
+    (y, previous) => {
+      if (previous !== null && y !== previous) scrollTo(scrollRef, 0, y, false);
+    },
+  );
+
+  function glideTo(y: number) {
+    if (y <= target.current + 1) return; // only forward
+    target.current = y;
+    offset.set(reduceMotion ? y : withSpring(y, GLIDE));
+  }
 
   useEffect(() => {
-    const wordBottom = wordBottoms.current[read];
-    if (userScrolled.current || wordBottom === undefined) return;
-    const lineBottom = textTop.current + wordBottom;
-    const visibleBottom = scrollY.current + viewHeight.current;
-    if (lineBottom > visibleBottom - 24) {
-      scrollRef.current?.scrollTo({ y: lineBottom - viewHeight.current * 0.6, animated: true });
+    if (userScrolled.current || viewHeight.current === 0) return;
+    // All read: settle on the end, with the signature in view.
+    if (read >= wordCount) {
+      cancelAnimation(offset);
+      scrollRef.current?.scrollToEnd({ animated: true });
+      return;
     }
-  }, [read]);
+    const word = wordBottoms.current[read];
+    if (!word) return;
+    const edge = textTop.current + (paragraphTops.current[word.paragraph] ?? 0) + word.bottom;
+    glideTo(edge - viewHeight.current * READING_LINE);
+    // glideTo only reads refs and the motion setting.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [read, wordCount]);
 
   return {
     scrollRef,
-    scrollProps: {
-      scrollEventThrottle: 16,
-      onScroll: (e: { nativeEvent: { contentOffset: { y: number } } }) => {
-        scrollY.current = e.nativeEvent.contentOffset.y;
-      },
-      onScrollBeginDrag: () => {
-        userScrolled.current = true;
-      },
-      onLayout: (e: LayoutChangeEvent) => {
-        viewHeight.current = e.nativeEvent.layout.height;
-      },
+    onUserScroll: () => {
+      userScrolled.current = true;
+      cancelAnimation(offset);
     },
-    onCardLayout: (e: LayoutChangeEvent) => {
-      textTop.current = e.nativeEvent.layout.y + CARD_PADDING;
+    onViewLayout: (e: LayoutChangeEvent) => {
+      viewHeight.current = e.nativeEvent.layout.height;
     },
-    onWordLayout: (index: number, e: LayoutChangeEvent) => {
+    onTextLayout: (e: LayoutChangeEvent) => {
+      textTop.current = e.nativeEvent.layout.y;
+    },
+    onParagraphLayout: (paragraph: number, e: LayoutChangeEvent) => {
+      paragraphTops.current[paragraph] = e.nativeEvent.layout.y;
+    },
+    onWordLayout: (index: number, paragraph: number, e: LayoutChangeEvent) => {
       const { y, height } = e.nativeEvent.layout;
-      wordBottoms.current[index] = y + height;
+      wordBottoms.current[index] = { paragraph, bottom: y + height };
     },
   };
 }
 
 const styles = StyleSheet.create({
-  group: { flex: 1 },
-  spacer: { flexGrow: 1 },
-  cardToButton: { minHeight: 20 },
-  // Only as tall as the content, but shrinks to fit if the screen is short.
-  scroll: { flexGrow: 0, flexShrink: 1 },
-  content: { paddingHorizontal: layout.screenMargin, gap: 24 },
+  page: { flex: 1 },
+  bottomGlow: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 141,
+    backgroundImage: 'linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, #FFFFFF 65%)',
+  },
   header: { alignItems: 'center', gap: 16 },
   title: {
     ...rounded('semibold'),
@@ -257,10 +312,20 @@ const styles = StyleSheet.create({
     color: brand.ink,
     textAlign: 'center',
   },
-  card: { gap: 20 },
+  // Fills the space between the title and the button, like the Figma frame.
+  card: { flex: 1, padding: 0, marginTop: 24, marginHorizontal: CARD_SIDE_MARGIN },
+  cardInside: { flex: 1, borderRadius: layout.cardRadius, overflow: 'hidden' },
+  scrollContent: { padding: layout.cardPadding, paddingBottom: EDGE_FADE, gap: 20 },
+  // A blank line between paragraphs.
+  paragraphs: { gap: LINE_HEIGHT },
   words: { flexDirection: 'row', flexWrap: 'wrap' },
   meter: { position: 'absolute', opacity: 0, alignItems: 'flex-start' },
-  body: { ...rounded('medium'), fontSize: BODY_SIZE, lineHeight: BODY_SIZE * 1.75 },
+  body: {
+    ...rounded('regular'),
+    fontSize: BODY_SIZE,
+    lineHeight: LINE_HEIGHT,
+    letterSpacing: 0.42,
+  },
   signatureRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -268,5 +333,14 @@ const styles = StyleSheet.create({
     gap: 3.49,
   },
   signature: { lineHeight: 25.6, color: brand.ink },
-  footer: { alignItems: 'center' },
+  edgeFade: { position: 'absolute', left: 0, right: 0, height: EDGE_FADE },
+  topFade: {
+    top: 0,
+    backgroundImage: `linear-gradient(180deg, ${brand.card} 0%, rgba(255, 255, 255, 0) 100%)`,
+  },
+  bottomFade: {
+    bottom: 0,
+    backgroundImage: `linear-gradient(0deg, ${brand.card} 0%, rgba(255, 255, 255, 0) 100%)`,
+  },
+  footer: { alignItems: 'center', marginTop: 25 },
 });

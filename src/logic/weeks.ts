@@ -1,5 +1,5 @@
 /**
- * WEEKS: grouping sessions into weeks (Monday to Sunday) for the Notebook's
+ * WEEKS: grouping sessions into weeks (Monday to Sunday) for the Notes
  * weekly preview and the Monday "Your week in Margin" alert.
  *
  * Shows what the user did, never what they missed: no scores, no streaks.
