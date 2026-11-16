@@ -45,7 +45,6 @@ import { PillButton, TextButton } from '@/components/ui/pill-button';
 import { BodyText, Headline, QuestionText } from '@/components/ui/text';
 import { discardTempPhoto } from '@/data/photos';
 import type { ReminderTime } from '@/data/settings';
-import { describeThinkingDoneAlert } from '@/lib/notifications';
 import { questionStartPosition } from '@/logic/question-handoff';
 import { usePractice } from '@/logic/use-practice';
 import { brand, layout } from '@/theme/tokens';
@@ -178,7 +177,6 @@ export default function SessionScreen() {
                 <BodyText style={[styles.center, styles.justThink]}>
                   No need to write yet. Just think.
                 </BodyText>
-                {__DEV__ && <AlertCheck />}
               </Animated.View>
             ) : (
               <Animated.View entering={APPEAR}>
@@ -250,15 +248,6 @@ function GlidingQuestion({ text }: { text: string }) {
   );
 }
 
-/** TESTING ONLY: shows whether the "Now, write." alert is set. */
-function AlertCheck() {
-  const [status, setStatus] = useState('Alerts: checking…');
-  useEffect(() => {
-    describeThinkingDoneAlert().then(setStatus);
-  }, []);
-  return <BodyText style={[styles.center, styles.devNote]}>{status}</BodyText>;
-}
-
 /** When thinking time ends while they're here: a soft chord and a gentle buzz. */
 function useTimeUpMoment(thinking: boolean) {
   const chord = useAudioPlayer(require('@/assets/sounds/time-up.m4a'));
@@ -294,7 +283,6 @@ const styles = StyleSheet.create({
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: brand.hairline },
   timer: { marginTop: 32, gap: 2 },
   justThink: { color: brand.ink },
-  devNote: { fontSize: 11, lineHeight: 15, marginTop: 8 },
   capture: { flex: 1, gap: 16, paddingTop: 16 },
   review: { flex: 1, borderRadius: layout.cardRadius },
 });
