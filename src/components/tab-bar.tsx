@@ -2,18 +2,21 @@
  * Margin's own tab bar (Figma: the white pill at the bottom of Practice
  * and Notes).
  *
- * - A white pill floating above the bottom of the screen, with one icon
- *   per area. No labels, like the design; screen readers still hear
- *   "Practice" and "Notes".
- * - The selected area sits in a roomy grey pill, which glides across on a
- *   calm spring when you switch, with a light tap of vibration.
+ * - A pill floating above the bottom of the screen, with one icon per area.
+ *   On iPhones with iOS 26 it is Apple's Liquid Glass (see-through, bends
+ *   the screen behind it); elsewhere it's a soft white pill. No labels,
+ *   like the design; screen readers still hear "Practice" and "Notes".
+ * - The selected area sits in a grey pill (sized like the Muse app's),
+ *   which glides across on a calm spring when you switch, with a light tap
+ *   of vibration.
  *
  * Screens under it leave room for it with useTabBarRoom().
  */
+import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, type ComponentProps } from 'react';
+import { useEffect, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -25,14 +28,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { brand } from '@/theme/tokens';
 
-/** Sizes from the Figma design: a 200 × 56 pill with two 92-wide tabs. */
-const BAR_HEIGHT = 56;
+/**
+ * Sizes matched to the Muse app's bar: a 62pt-tall pill; the grey selected
+ * pill is 84 × 54 with a 26pt icon, so there's about 29pt either side of
+ * the icon and 14pt above and below it.
+ */
+const BAR_HEIGHT = 62;
 const PADDING = 4;
-const TAB_WIDTH = 92;
-const TAB_GAP = 8;
+const TAB_WIDTH = 84;
+const TAB_GAP = 4;
+const ICON_SIZE = 26;
 /** Space between the pill and the bottom edge (above the home bar). */
 const BOTTOM_GAP = 18;
 const GLIDE = { duration: 450, dampingRatio: 0.85 } as const;
+
+/** Liquid Glass only exists on iOS 26 and up (and is missing in some iOS 26 betas). */
+const USE_GLASS = isLiquidGlassAvailable() && isGlassEffectAPIAvailable();
 
 type SymbolName = ComponentProps<typeof SymbolView>['name'];
 
@@ -62,7 +73,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
 
   return (
     <View style={[styles.wrap, { bottom: insets.bottom + BOTTOM_GAP }]} pointerEvents="box-none">
-      <View style={styles.bar} accessibilityRole="tablist">
+      <BarBackground>
         <Animated.View style={[styles.selected, pillStyle]} />
         {state.routes.map((route, index) => {
           const tab = TABS[route.name];
@@ -87,11 +98,32 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
               accessibilityLabel={tab.label}
               accessibilityState={{ selected: focused }}
               style={styles.tab}>
-              <SymbolView name={tab.icon} size={22} tintColor={brand.ink} />
+              <SymbolView name={tab.icon} size={ICON_SIZE} weight="medium" tintColor={brand.ink} />
             </Pressable>
           );
         })}
-      </View>
+      </BarBackground>
+    </View>
+  );
+}
+
+/** Liquid Glass where the phone has it, otherwise the soft white pill. */
+function BarBackground({ children }: { children: ReactNode }) {
+  if (USE_GLASS) {
+    return (
+      <GlassView
+        style={styles.bar}
+        glassEffectStyle="regular"
+        colorScheme="light"
+        isInteractive
+        accessibilityRole="tablist">
+        {children}
+      </GlassView>
+    );
+  }
+  return (
+    <View style={[styles.bar, styles.plainBar]} accessibilityRole="tablist">
+      {children}
     </View>
   );
 }
@@ -104,21 +136,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: TAB_GAP,
     borderRadius: BAR_HEIGHT / 2,
-    backgroundColor: '#FCFCFC',
-    borderWidth: 1,
-    borderColor: '#FFFFFF',
-    boxShadow: '0px 8px 24px rgba(0, 0, 0, 0.08), 0px 1px 3px rgba(0, 0, 0, 0.04)',
   },
-  // The grey pill behind the selected icon: almost the full height of the
-  // bar, so there's plenty of room around the icon.
+  plainBar: {
+    backgroundColor: '#FCFCFC',
+    boxShadow:
+      '0px 8px 24px rgba(0, 0, 0, 0.08), 0px 1px 3px rgba(0, 0, 0, 0.04), inset 0px 0px 0px 1px #FFFFFF',
+  },
+  // The grey pill behind the selected icon: the full height of the bar
+  // inside its edge. Slightly see-through so the glass still shows.
   selected: {
     position: 'absolute',
-    top: PADDING - 1,
-    left: PADDING - 1,
+    top: PADDING,
+    left: PADDING,
     width: TAB_WIDTH,
     height: BAR_HEIGHT - PADDING * 2,
-    borderRadius: BAR_HEIGHT / 2,
-    backgroundColor: '#EFEFEF',
+    borderRadius: (BAR_HEIGHT - PADDING * 2) / 2,
+    backgroundColor: 'rgba(120, 120, 128, 0.14)',
   },
   tab: { width: TAB_WIDTH, alignItems: 'center', justifyContent: 'center' },
 });
