@@ -28,7 +28,7 @@ export const introText: IntroPiece[] = [
     text: ' is our answer: the deliberate art of thinking through a question, then writing your thoughts down.\n\n',
   },
   {
-    text: 'Each day you get one question. You take a few quiet minutes to think, then write by hand in your own notebook. When you’re done, you take a photo of your page. It stays on your phone, a record of your thinking that only you can see.\n\n',
+    text: 'Each day you get one question. You take a few quiet minutes to think, then write in your notebook. When you’re done, you take a photo of your page. It stays on your phone, a record of your thinking that only you can see.\n\n',
   },
   {
     text: 'The questions start easy and get deeper, little by little. The change is subtle, but we hope you’ll see it when you look back from Day 30 to Day 1, and that you’ll spread the gospel of Margin. There are no right answers. Margin will never grade you. All you need is a notebook and a pen.',

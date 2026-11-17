@@ -82,8 +82,8 @@ export default function PracticeScreen() {
         {today.dayNumber <= SHOW_HOW_IT_WORKS_UNTIL_DAY && (
           <Card>
             <BodyText>
-              Take {minutesText(minutes)} to think. Then write your answer by hand in your notebook
-              and take a photo. That’s it for today.
+              Take {minutesText(minutes)} to think. Then write your answer in your notebook and take
+              a photo. That’s it for today.
             </BodyText>
           </Card>
         )}

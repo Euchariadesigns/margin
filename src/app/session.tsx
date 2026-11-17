@@ -142,8 +142,8 @@ export default function SessionScreen() {
                 <Headline>Now, write.</Headline>
                 <Card>
                   <BodyText>
-                    Write your answer by hand in your notebook, then take a photo of your page. Your
-                    photo stays on your phone. Only you can see it.
+                    Write your answer in your notebook, then take a photo of the page. The photo
+                    stays on your phone, and only you can see it.
                   </BodyText>
                 </Card>
                 <View style={styles.questionLabel}>
