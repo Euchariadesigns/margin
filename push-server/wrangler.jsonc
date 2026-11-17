@@ -6,13 +6,15 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   // Every minute: send the reminders that are due.
+  // Reachable at https://margin-reminders.trymargin.workers.dev
+  "workers_dev": true,
+  "preview_urls": false,
   "triggers": { "crons": ["* * * * *"] },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "margin-reminders",
-      // Filled in when the database is created on Cloudflare.
-      "database_id": "local-only",
+      "database_id": "7cfb686f-dedc-4b6f-ac9a-8d90bb8d53e8",
       "migrations_dir": "migrations"
     }
   ],
