@@ -18,16 +18,17 @@ import type { IntroPiece } from '@/content/intro';
 export type Word = { text: string; accent: boolean; paragraph: number };
 
 /**
- * A relaxed reading pace: the whole note turns dark in about 25 seconds.
- * (54 seconds felt really slow; 15 felt too fast.)
+ * A brisk reading pace: the whole note turns dark in about 17 seconds.
+ * (54 felt really slow, 15 too fast, 25 too long once the card scrolls:
+ * people won't wait that long on an intro.)
  */
-export const MS_PER_WORD = 120;
+export const MS_PER_WORD = 80;
 /** Long enough to see it all grey first, so the change is noticed. */
 export const START_DELAY_MS = 900;
-const COMMA_PAUSE_MS = 90;
-const SENTENCE_PAUSE_MS = 220;
+const COMMA_PAUSE_MS = 60;
+const SENTENCE_PAUSE_MS = 160;
 /** A slightly longer breath at the end of a paragraph. */
-const PARAGRAPH_PAUSE_MS = 380;
+const PARAGRAPH_PAUSE_MS = 300;
 
 /**
  * How many words ahead of the edge fade from dark to grey. Small enough

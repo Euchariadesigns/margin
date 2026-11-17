@@ -54,8 +54,11 @@ const SQUIGGLE = { width: 9.76, height: 2.89 };
 /** The soft fade where the note slides under the card's top and bottom edges. */
 const EDGE_FADE = 20;
 
-/** Where the dark edge is kept while the note glides: 60% down the card. */
-const READING_LINE = 0.6;
+/**
+ * Where the dark edge is kept while the note glides: a little under
+ * halfway down the card, so the card starts moving up sooner.
+ */
+const READING_LINE = 0.45;
 /** How the note glides up: smooth, no bounce. */
 const GLIDE = { duration: 1100, dampingRatio: 1 } as const;
 
