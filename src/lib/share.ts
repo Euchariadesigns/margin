@@ -7,9 +7,8 @@ import { Platform, Share } from 'react-native';
 
 import { APP_SHARE_LINK } from '@/config';
 
-// PLACEHOLDER COPY: to be refined.
 const SHARE_MESSAGE =
-  'I’ve been using Margin: one question a day to think about and answer in my notebook. Try it with me.';
+  'I have been using Margin, a way to exercise my brain by writing down my thoughts on questions asked. Try it with me.';
 
 export async function shareMargin(): Promise<void> {
   try {
