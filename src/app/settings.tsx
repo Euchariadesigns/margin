@@ -9,7 +9,7 @@ import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PaperBackground } from '@/components/paper-background';
@@ -17,6 +17,7 @@ import { TimeField } from '@/components/time-field';
 import { Card } from '@/components/ui/card';
 import { ChevronIcon, ShareIcon } from '@/components/ui/icons';
 import { CloseButton } from '@/components/ui/round-button';
+import { Toggle } from '@/components/ui/toggle';
 import { TopBar } from '@/components/ui/top-bar';
 import { getReminderTime, setReminderTime, type ReminderTime } from '@/data/settings';
 import { ensureNotificationPermission } from '@/lib/notifications';
@@ -26,7 +27,6 @@ import { rounded } from '@/theme/fonts';
 import { brand, layout } from '@/theme/tokens';
 
 const DEFAULT_TIME: ReminderTime = { hour: 8, minute: 0 };
-const SWITCH_ON = '#34C759';
 
 export default function SettingsScreen() {
   const db = useSQLiteContext();
@@ -57,11 +57,10 @@ export default function SettingsScreen() {
           <Group label="Reminder" note="No reminder on days you’ve already practised.">
             <Card style={styles.card}>
               <Row label="Daily reminder">
-                <Switch
+                <Toggle
                   value={time !== null}
-                  onValueChange={(on) => update(on ? DEFAULT_TIME : null)}
-                  trackColor={{ true: SWITCH_ON }}
-                  accessibilityLabel="Daily reminder"
+                  onChange={(on) => update(on ? DEFAULT_TIME : null)}
+                  label="Daily reminder"
                 />
               </Row>
               {time && (
