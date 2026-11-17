@@ -6,6 +6,8 @@
  *   On iPhones with iOS 26 it is Apple's Liquid Glass (see-through, bends
  *   the screen behind it); elsewhere it's a soft white pill. No labels,
  *   like the design; screen readers still hear "Practice" and "Notes".
+ * - The selected icon is black; the other is grey (Apple's grey for
+ *   unselected tabs).
  * - The selected area sits in a grey pill (sized like the Muse app's),
  *   which glides across on a calm spring when you switch, with a light tap
  *   of vibration.
@@ -103,7 +105,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
                 name={withWebName(tab.icon)}
                 size={ICON_SIZE}
                 weight="medium"
-                tintColor={brand.ink}
+                tintColor={focused ? brand.ink : brand.inkSoft}
               />
             </Pressable>
           );
