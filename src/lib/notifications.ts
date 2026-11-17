@@ -26,7 +26,14 @@ const REMINDER_CHANNEL_ID = 'daily-reminder';
 /** Upper bound on reminders planned ahead (we use 7). */
 const MAX_REMINDERS = 14;
 
-/** The daily reminder's words (also shown as a preview when offering it). */
+/** Phones can always get reminders (the website depends: see the .web file). */
+export const REMINDERS_AVAILABLE = true;
+export const REMINDERS_NEED_HOME_SCREEN = false;
+
+/**
+ * The daily reminder's words. The website shows the same words from
+ * public/sw.js: keep both in sync.
+ */
 export const DAILY_REMINDER_TEXT = {
   title: 'Today’s question is ready',
   body: 'Take a few quiet minutes with it.',
@@ -114,6 +121,14 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/**
+ * Asks to send reminders, from a tap (Settings, "Same time tomorrow?").
+ * On the phone this is the usual permission question.
+ */
+export function requestReminderPermission(): Promise<boolean> {
+  return ensureNotificationPermission();
 }
 
 /** Schedules "Now, write." for when thinking ends. Never throws. */

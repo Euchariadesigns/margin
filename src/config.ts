@@ -1,14 +1,20 @@
 /**
  * App-wide switches.
  */
-import { Platform } from 'react-native';
 
 /**
- * Daily reminders need the phone's alerts, which a website can't schedule.
- * So the web version hides the reminder setting and the "Same time
- * tomorrow?" offer, rather than promising alerts that never come.
+ * The website's reminders come from a small online service (push-server/),
+ * because a website can't schedule alerts on the phone by itself.
+ * - PUSH_SERVER_URL: where that service lives. While it's null, the website
+ *   hides the reminder setting and the "Same time tomorrow?" offer.
+ * - PUSH_PUBLIC_KEY: the public half of the service's signing key, so
+ *   browsers only accept reminders from Margin (not a secret).
+ * The phone apps don't use either: they schedule reminders on the phone.
  */
-export const REMINDERS_AVAILABLE = Platform.OS !== 'web';
+export const PUSH_SERVER_URL: string | null =
+  process.env.EXPO_PUBLIC_PUSH_SERVER_URL || null; // for testing on the Mac
+export const PUSH_PUBLIC_KEY =
+  'BAILXKF3s8ofivcI3iJnl_xaHL_Zn8o1QkSD9M53G3XTuev0ZIf8HkyS6OzemJbg1htzzObHPz3wx_4M-lNTg1U';
 
 /**
  * While developing, use a short thinking timer (in minutes) so the whole

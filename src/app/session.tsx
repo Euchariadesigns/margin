@@ -37,7 +37,7 @@ import { Countdown } from '@/components/countdown';
 import { PaperBackground } from '@/components/paper-background';
 import { PhotoFlow } from '@/components/photo-flow';
 import { ReminderOffer } from '@/components/reminder-offer';
-import { REMINDERS_AVAILABLE } from '@/config';
+import { REMINDERS_AVAILABLE } from '@/lib/notifications';
 import { playTimeUpSound } from '@/lib/time-up-sound';
 import { Card } from '@/components/ui/card';
 import { CameraIcon } from '@/components/ui/icons';

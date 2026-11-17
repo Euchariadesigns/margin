@@ -7,7 +7,7 @@
  */
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, Linking, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PaperBackground } from '@/components/paper-background';
@@ -18,7 +18,7 @@ import { PillButton, TextButton } from '@/components/ui/pill-button';
 import { TopBar } from '@/components/ui/top-bar';
 import { BodyText, Headline } from '@/components/ui/text';
 import { markReminderOffered, setReminderTime, type ReminderTime } from '@/data/settings';
-import { ensureNotificationPermission } from '@/lib/notifications';
+import { requestReminderPermission } from '@/lib/notifications';
 import { syncReminders } from '@/logic/reminders';
 import { layout } from '@/theme/tokens';
 
@@ -34,12 +34,22 @@ export function ReminderOffer({ suggestedTime, onDone }: Props) {
   const [busy, setBusy] = useState(false);
 
   async function setReminder() {
+    // Ask first, straight from the tap: browsers only ask then.
+    const asking = requestReminderPermission();
     setBusy(true);
     await setReminderTime(db, time);
     await markReminderOffered(db);
-    const allowed = await ensureNotificationPermission();
+    const allowed = await asking;
     await syncReminders(db);
     setBusy(false);
+    if (!allowed && Platform.OS === 'web') {
+      // The website can't open Settings, and has no pop-ups of its own.
+      window.alert(
+        'Your reminder is saved, but notifications are off for Margin. You can turn them on in Settings, under Notifications.',
+      );
+      onDone();
+      return;
+    }
     if (!allowed) {
       Alert.alert(
         'Notifications are off',

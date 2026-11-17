@@ -20,9 +20,12 @@ import { ChevronIcon, ShareIcon } from '@/components/ui/icons';
 import { CloseButton } from '@/components/ui/round-button';
 import { Toggle } from '@/components/ui/toggle';
 import { TopBar } from '@/components/ui/top-bar';
-import { REMINDERS_AVAILABLE } from '@/config';
 import { getReminderTime, setReminderTime, type ReminderTime } from '@/data/settings';
-import { ensureNotificationPermission } from '@/lib/notifications';
+import {
+  REMINDERS_AVAILABLE,
+  REMINDERS_NEED_HOME_SCREEN,
+  requestReminderPermission,
+} from '@/lib/notifications';
 import { shareMargin } from '@/lib/share';
 import { syncReminders } from '@/logic/reminders';
 import { rounded } from '@/theme/fonts';
@@ -45,10 +48,12 @@ export default function SettingsScreen() {
   }, [db]);
 
   async function update(next: ReminderTime | null) {
+    // Ask first, straight from the tap: browsers only ask then.
+    const asking = next ? requestReminderPermission() : null;
     setTime(next);
     if (!next) setChoosingTime(false);
     await setReminderTime(db, next);
-    if (next) await ensureNotificationPermission();
+    await asking;
     await syncReminders(db);
   }
 
@@ -58,7 +63,16 @@ export default function SettingsScreen() {
       <TopBar title="Settings" left={<CloseButton onPress={() => router.back()} label="Close" />} />
       {loaded && (
         <View style={[styles.screen, { paddingBottom: insets.bottom + 16 }]}>
-          {/* Not on the web: a website can't schedule the phone's alerts. */}
+          {/* iPhone, in a Safari tab: reminders need Margin on the Home Screen. */}
+          {REMINDERS_NEED_HOME_SCREEN && (
+            <Group label="Reminder" note="In Safari, tap Share, then Add to Home Screen.">
+              <Card style={styles.card}>
+                <Text style={[styles.rowLabel, styles.hint]}>
+                  Add Margin to your Home Screen to get a daily reminder.
+                </Text>
+              </Card>
+            </Group>
+          )}
           {REMINDERS_AVAILABLE && (
             <Group label="Reminder" note="No reminder on days you’ve already practised.">
               <Card style={styles.card}>
@@ -158,6 +172,7 @@ const styles = StyleSheet.create({
   card: { paddingVertical: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54 },
   rowLabel: { ...rounded('medium'), fontSize: 15, color: brand.ink, flex: 1 },
+  hint: { paddingVertical: 16, lineHeight: 21 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: brand.hairline },
   spacer: { flex: 1 },
   promise: {

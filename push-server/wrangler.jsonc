@@ -1,0 +1,27 @@
+// Margin's reminder service for the website version. See src/index.ts.
+// Runs on Cloudflare's free plan.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "margin-reminders",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  // Every minute: send the reminders that are due.
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "margin-reminders",
+      // Filled in when the database is created on Cloudflare.
+      "database_id": "local-only",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // The public half of the signing key (the website uses it too, in
+    // src/config.ts). The private half is a secret: VAPID_PRIVATE_KEY.
+    "VAPID_PUBLIC_KEY": "BAILXKF3s8ofivcI3iJnl_xaHL_Zn8o1QkSD9M53G3XTuev0ZIf8HkyS6OzemJbg1htzzObHPz3wx_4M-lNTg1U",
+    // Who's sending: push services ask for a contact (a link is enough).
+    "CONTACT": "https://trymargin.expo.app"
+  },
+  "observability": { "enabled": true }
+}
