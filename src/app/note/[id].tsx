@@ -21,7 +21,7 @@ import { longDate, NotePicture } from '@/components/note-visuals';
 import { PaperBackground } from '@/components/paper-background';
 import { PhotoFlow } from '@/components/photo-flow';
 import { CameraIcon } from '@/components/ui/icons';
-import { PillButton, TextButton } from '@/components/ui/pill-button';
+import { PillButton, SecondaryButton } from '@/components/ui/pill-button';
 import { CloseButton } from '@/components/ui/round-button';
 import { TopBar } from '@/components/ui/top-bar';
 import { QuestionText } from '@/components/ui/text';
@@ -98,7 +98,11 @@ export default function NoteScreen() {
         {hasPhoto && <QuestionText style={styles.question}>{note.promptText}</QuestionText>}
         <View style={styles.actions}>
           {hasPhoto ? (
-            <TextButton label="Retake photo" onPress={() => setCapturing(true)} />
+            <SecondaryButton
+              label="Retake photo"
+              icon={<CameraIcon color={brand.ink} />}
+              onPress={() => setCapturing(true)}
+            />
           ) : (
             <PillButton
               label="Add a photo"
