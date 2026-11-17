@@ -1,6 +1,14 @@
 /**
  * App-wide switches.
  */
+import { Platform } from 'react-native';
+
+/**
+ * Daily reminders need the phone's alerts, which a website can't schedule.
+ * So the web version hides the reminder setting and the "Same time
+ * tomorrow?" offer, rather than promising alerts that never come.
+ */
+export const REMINDERS_AVAILABLE = Platform.OS !== 'web';
 
 /**
  * While developing, use a short thinking timer (in minutes) so the whole

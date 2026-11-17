@@ -20,6 +20,7 @@ import { ChevronIcon, ShareIcon } from '@/components/ui/icons';
 import { CloseButton } from '@/components/ui/round-button';
 import { Toggle } from '@/components/ui/toggle';
 import { TopBar } from '@/components/ui/top-bar';
+import { REMINDERS_AVAILABLE } from '@/config';
 import { getReminderTime, setReminderTime, type ReminderTime } from '@/data/settings';
 import { ensureNotificationPermission } from '@/lib/notifications';
 import { shareMargin } from '@/lib/share';
@@ -57,36 +58,41 @@ export default function SettingsScreen() {
       <TopBar title="Settings" left={<CloseButton onPress={() => router.back()} label="Close" />} />
       {loaded && (
         <View style={[styles.screen, { paddingBottom: insets.bottom + 16 }]}>
-          <Group label="Reminder" note="No reminder on days you’ve already practised.">
-            <Card style={styles.card}>
-              <Row label="Daily reminder">
-                <Toggle
-                  value={time !== null}
-                  onChange={(on) => update(on ? DEFAULT_TIME : null)}
-                  label="Daily reminder"
-                />
-              </Row>
-              {time && (
-                <>
-                  <View style={styles.divider} />
-                  <Row label="Time">
-                    <TimePill
-                      value={time}
-                      onChange={update}
-                      open={choosingTime}
-                      onPress={() => setChoosingTime((open) => !open)}
-                    />
-                  </Row>
-                  {/* iPhone: the wheel opens under the row, like Calendar. */}
-                  {choosingTime && (
-                    <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)}>
-                      <TimeField value={time} onChange={update} />
-                    </Animated.View>
-                  )}
-                </>
-              )}
-            </Card>
-          </Group>
+          {/* Not on the web: a website can't schedule the phone's alerts. */}
+          {REMINDERS_AVAILABLE && (
+            <Group label="Reminder" note="No reminder on days you’ve already practised.">
+              <Card style={styles.card}>
+                <Row label="Daily reminder">
+                  <Toggle
+                    value={time !== null}
+                    onChange={(on) => update(on ? DEFAULT_TIME : null)}
+                    label="Daily reminder"
+                  />
+                </Row>
+                {time && (
+                  <>
+                    <View style={styles.divider} />
+                    <Row label="Time">
+                      <TimePill
+                        value={time}
+                        onChange={update}
+                        open={choosingTime}
+                        onPress={() => setChoosingTime((open) => !open)}
+                      />
+                    </Row>
+                    {/* iPhone: the wheel opens under the row, like Calendar. */}
+                    {choosingTime && (
+                      <Animated.View
+                        entering={FadeIn.duration(200)}
+                        exiting={FadeOut.duration(150)}>
+                        <TimeField value={time} onChange={update} />
+                      </Animated.View>
+                    )}
+                  </>
+                )}
+              </Card>
+            </Group>
+          )}
 
           <Group
             label="Margin"

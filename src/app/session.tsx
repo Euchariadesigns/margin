@@ -38,6 +38,7 @@ import { Countdown } from '@/components/countdown';
 import { PaperBackground } from '@/components/paper-background';
 import { PhotoFlow } from '@/components/photo-flow';
 import { ReminderOffer } from '@/components/reminder-offer';
+import { REMINDERS_AVAILABLE } from '@/config';
 import { Card } from '@/components/ui/card';
 import { CameraIcon } from '@/components/ui/icons';
 import { PillButton } from '@/components/ui/pill-button';
@@ -74,7 +75,7 @@ export default function SessionScreen() {
     try {
       const suggestedReminder = await actions.saveSession(photo);
       setCapturing(false);
-      if (suggestedReminder) setReminderOffer(suggestedReminder);
+      if (suggestedReminder && REMINDERS_AVAILABLE) setReminderOffer(suggestedReminder);
       else router.back();
     } catch {
       setLeaving(false);

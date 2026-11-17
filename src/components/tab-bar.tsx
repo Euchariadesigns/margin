@@ -26,6 +26,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { withWebName } from '@/components/ui/icons';
 import { brand } from '@/theme/tokens';
 
 /**
@@ -98,7 +99,12 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
               accessibilityLabel={tab.label}
               accessibilityState={{ selected: focused }}
               style={styles.tab}>
-              <SymbolView name={tab.icon} size={ICON_SIZE} weight="medium" tintColor={brand.ink} />
+              <SymbolView
+                name={withWebName(tab.icon)}
+                size={ICON_SIZE}
+                weight="medium"
+                tintColor={brand.ink}
+              />
             </Pressable>
           );
         })}

@@ -25,7 +25,10 @@ export function ClockIcon() {
 
 type SymbolName = ComponentProps<typeof SymbolView>['name'];
 
-/** A system symbol, dark by default. */
+/**
+ * A system symbol, dark by default. On the web it uses the same Material
+ * symbol as Android (without a web name, nothing would show).
+ */
 function SystemIcon({
   name,
   size = 20,
@@ -35,7 +38,15 @@ function SystemIcon({
   size?: number;
   color?: string;
 }) {
-  return <SymbolView name={name} size={size} tintColor={color} />;
+  return <SymbolView name={withWebName(name)} size={size} tintColor={color} />;
+}
+
+/** Adds the Android symbol as the web one, when no web symbol is given. */
+export function withWebName(name: SymbolName): SymbolName {
+  if (typeof name !== 'object' || name === null || !('android' in name) || 'web' in name) {
+    return name;
+  }
+  return { ...name, web: name.android } as SymbolName;
 }
 
 /** The camera on the photo buttons, white (for the dark button). */
