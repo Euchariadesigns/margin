@@ -12,10 +12,14 @@
  *
  * Everything moves on calm springs (no wobble). With Reduce Motion on,
  * the notebook and the words simply fade in.
+ *
+ * Website, first visit only: browsers block sound until a tap, so the
+ * screen first waits with just the blue tile and "Tap to open" (`onTap`).
+ * The tap starts the build (`playing`) and the opening sounds.
  */
 import { Image, type ImageSource } from 'expo-image';
 import { useEffect } from 'react';
-import { StyleSheet, View, type ViewProps } from 'react-native';
+import { Pressable, StyleSheet, View, type ViewProps } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -62,12 +66,20 @@ const LAYERS = {
   ],
 };
 
-export function LaunchScreen({ onLayout }: Pick<ViewProps, 'onLayout'>) {
+type Props = Pick<ViewProps, 'onLayout'> & {
+  /** False holds the build back (only the tile shows). */
+  playing?: boolean;
+  /** When set, "Tap to open" shows and the whole screen is the button. */
+  onTap?: () => void;
+};
+
+export function LaunchScreen({ onLayout, playing = true, onTap }: Props) {
   const reduceMotion = useReducedMotion();
   const bounce = useSharedValue(1);
   const tagline = useSharedValue(0);
 
   useEffect(() => {
+    if (!playing) return;
     if (reduceMotion) {
       tagline.value = withTiming(1, { duration: 400 });
       return;
@@ -80,7 +92,7 @@ export function LaunchScreen({ onLayout }: Pick<ViewProps, 'onLayout'>) {
       ),
     );
     tagline.value = withDelay(TAGLINE_AT, withSpring(1, SETTLE));
-  }, [reduceMotion, bounce, tagline]);
+  }, [playing, reduceMotion, bounce, tagline]);
 
   const iconStyle = useAnimatedStyle(() => ({ transform: [{ scale: bounce.value }] }));
   const taglineStyle = useAnimatedStyle(() => ({
@@ -89,13 +101,31 @@ export function LaunchScreen({ onLayout }: Pick<ViewProps, 'onLayout'>) {
   }));
 
   return (
-    <View style={StyleSheet.absoluteFill} onLayout={onLayout}>
+    <Pressable
+      style={StyleSheet.absoluteFill}
+      onLayout={onLayout}
+      onPress={onTap}
+      disabled={!onTap}
+      accessibilityRole={onTap ? 'button' : undefined}
+      accessibilityLabel={onTap ? 'Open Margin' : undefined}>
       <PaperBackground>
         <View style={styles.center}>
           <Animated.View style={[styles.tile, iconStyle]} accessibilityLabel="Margin">
             <Image source={LAYERS.base} style={styles.layer} />
-            <Piece source={LAYERS.pageA} at={PAGE_A_AT} from={{ y: 14 }} still={reduceMotion} />
-            <Piece source={LAYERS.pageB} at={PAGE_B_AT} from={{ y: 14 }} still={reduceMotion} />
+            <Piece
+              source={LAYERS.pageA}
+              at={PAGE_A_AT}
+              from={{ y: 14 }}
+              still={reduceMotion}
+              playing={playing}
+            />
+            <Piece
+              source={LAYERS.pageB}
+              at={PAGE_B_AT}
+              from={{ y: 14 }}
+              still={reduceMotion}
+              playing={playing}
+            />
             {LAYERS.lines.map((line, i) => (
               <Piece
                 key={i}
@@ -103,16 +133,23 @@ export function LaunchScreen({ onLayout }: Pick<ViewProps, 'onLayout'>) {
                 at={FIRST_LINE_AT + i * LINE_GAP}
                 from={{ x: -6 }}
                 still={reduceMotion}
+                playing={playing}
               />
             ))}
           </Animated.View>
           {/* Below the notebook, without moving it off centre. */}
-          <Animated.View style={[styles.tagline, taglineStyle]}>
-            <Eyebrow style={styles.taglineText}>Close the gap</Eyebrow>
-          </Animated.View>
+          {onTap ? (
+            <View style={styles.tagline}>
+              <Eyebrow style={styles.taglineText}>Tap to open</Eyebrow>
+            </View>
+          ) : (
+            <Animated.View style={[styles.tagline, taglineStyle]}>
+              <Eyebrow style={styles.taglineText}>Close the gap</Eyebrow>
+            </Animated.View>
+          )}
         </View>
       </PaperBackground>
-    </View>
+    </Pressable>
   );
 }
 
@@ -122,16 +159,23 @@ function Piece({
   at,
   from,
   still,
+  playing,
 }: {
   source: ImageSource;
   at: number;
   from: { x?: number; y?: number };
   still: boolean;
+  playing: boolean;
 }) {
   const shown = useSharedValue(still ? 1 : 0);
   useEffect(() => {
-    if (!still) shown.value = withDelay(at, withSpring(1, SETTLE));
-  }, [still, at, shown]);
+    if (still) {
+      // Reduce Motion: no sliding; while waiting for the tap, stay hidden.
+      shown.value = playing ? withTiming(1, { duration: 300 }) : 0;
+    } else if (playing) {
+      shown.value = withDelay(at, withSpring(1, SETTLE));
+    }
+  }, [still, playing, at, shown]);
   const style = useMovingIn(shown, from);
   return (
     <Animated.View style={[styles.layer, style]}>

@@ -13,7 +13,9 @@
  * loaded and we know whether to show the intro, and the notebook has
  * finished building itself. Then it fades away.
  * On the very first open only, soft piano notes play, then a paper tear as
- * it fades to reveal the intro.
+ * it fades to reveal the intro. On the website, browsers block sound until
+ * a tap, so a first visit waits on "Tap to open" before the notebook
+ * builds and the sounds play.
  */
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
@@ -29,6 +31,7 @@ import { DATABASE_NAME, migrateDatabase } from '@/data/database';
 import { setUpNotifications } from '@/lib/notifications';
 import { prepareTimeUpSound } from '@/lib/time-up-sound';
 import { useNotificationNavigation } from '@/lib/use-notification-navigation';
+import { loadOpeningSounds, playTear, startOpeningSounds } from '@/lib/web-opening-sounds';
 import { IntroGateProvider, useIntroGate } from '@/logic/intro-gate';
 import { fontsToLoad } from '@/theme/fonts';
 
@@ -59,21 +62,41 @@ function AppStack() {
   const { introSeen } = useIntroGate();
   const [fontsLoaded, fontError] = useFonts(fontsToLoad);
   // If a font fails to load, carry on with the phone's default font.
+  // Website, first visit: wait for "Tap to open" (see the note at the top).
+  const [tapped, setTapped] = useState(false);
+  const waitForTap = Platform.OS === 'web' && introSeen === false && !tapped;
+  // The launch build (and its timers) runs once we know it won't wait.
+  const playing = Platform.OS !== 'web' || (introSeen !== null && !waitForTap);
+
   const [minPassed, setMinPassed] = useState(false);
   const [firstOpenMinPassed, setFirstOpenMinPassed] = useState(false);
   useEffect(() => {
+    if (!playing) return;
     const timers = [
       setTimeout(() => setMinPassed(true), LAUNCH_MIN_MS),
       setTimeout(() => setFirstOpenMinPassed(true), FIRST_OPEN_MIN_MS),
     ];
     return () => timers.forEach(clearTimeout);
-  }, []);
+  }, [playing]);
   const shownLongEnough = introSeen === false ? firstOpenMinPassed : minPassed;
   const ready = shownLongEnough && introSeen !== null && (fontsLoaded || fontError !== null);
 
+  // Website: load the opening sounds early; play the tear as the intro appears.
+  useEffect(() => {
+    if (Platform.OS === 'web' && introSeen === false) loadOpeningSounds();
+  }, [introSeen]);
+  useEffect(() => {
+    if (Platform.OS === 'web' && ready && tapped) playTear();
+  }, [ready, tapped]);
+
+  function openFromTap() {
+    startOpeningSounds(); // inside the tap, so the browser allows it
+    setTapped(true);
+  }
+
   return (
     <View style={styles.fill}>
-      {/* Not on the web: browsers block sound before the first tap. */}
+      {/* The phone app's opening sounds (the website's play from "Tap to open"). */}
       {introSeen === false && Platform.OS !== 'web' && <FirstOpenSounds revealing={ready} />}
       {ready && (
         <Stack>
@@ -112,7 +135,11 @@ function AppStack() {
           exiting={FadeOut.duration(600).easing(Easing.out(Easing.quad))}>
           {/* Ours is drawn identically underneath, so hiding the phone's
               launch screen is seamless. */}
-          <LaunchScreen onLayout={() => SplashScreen.hideAsync()} />
+          <LaunchScreen
+            onLayout={() => SplashScreen.hideAsync()}
+            playing={playing}
+            onTap={waitForTap ? openFromTap : undefined}
+          />
         </Animated.View>
       )}
     </View>
