@@ -357,9 +357,11 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    height: '50%',
+    // A short, gentle fade: just enough white under the words to read them,
+    // so most of the photo stays clear.
+    height: '36%',
     backgroundImage:
-      'linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.92) 45%, #FFFFFF 100%)',
+      'linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.55) 35%, rgba(255, 255, 255, 0.88) 62%, rgba(255, 255, 255, 0.95) 100%)',
   },
   cardText: { position: 'absolute', left: 16, right: 16, bottom: 20, gap: 10 },
   cardQuestion: {
