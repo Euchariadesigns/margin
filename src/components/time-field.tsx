@@ -1,11 +1,12 @@
 /**
- * Choosing a time of day, with the phone's own time picker.
+ * Choosing a time of day.
  *
- * - "wheel" (set reminder screen): on iPhone, the spinning wheel right in
- *   the card. On Android, the time in big type; tapping it opens
- *   Android's clock.
- * - "pill" (Settings): on iPhone, the small grey time pill that opens a
- *   picker. On Android, a grey pill that opens Android's clock.
+ * - TimeField "wheel" (Set reminder, and Settings while choosing): on
+ *   iPhone, the spinning wheel right in the card. On Android, the time in
+ *   big type; tapping it opens Android's clock.
+ * - TimePill (Settings): a small grey pill showing the time, in Margin's
+ *   own type so it matches the row beside it. On iPhone, tapping it opens
+ *   the wheel under the row; on Android it opens Android's clock.
  */
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Platform, Pressable, StyleSheet, Text } from 'react-native';
@@ -15,45 +16,73 @@ import { formatReminderTime } from '@/logic/reminders';
 import { rounded } from '@/theme/fonts';
 import { brand } from '@/theme/tokens';
 
-type Props = {
-  value: ReminderTime;
-  onChange: (time: ReminderTime) => void;
-  variant: 'wheel' | 'pill';
-};
-
-export function TimeField({ value, onChange, variant }: Props) {
+function toDate(value: ReminderTime) {
   const date = new Date();
   date.setHours(value.hour, value.minute, 0, 0);
+  return date;
+}
 
-  const handle = (_event: unknown, picked: Date) =>
-    onChange({ hour: picked.getHours(), minute: picked.getMinutes() });
+const fromDate = (picked: Date): ReminderTime => ({
+  hour: picked.getHours(),
+  minute: picked.getMinutes(),
+});
 
+function openAndroidClock(value: ReminderTime, onChange: (time: ReminderTime) => void) {
+  DateTimePickerAndroid.open({
+    value: toDate(value),
+    mode: 'time',
+    onValueChange: (_event: unknown, picked: Date) => onChange(fromDate(picked)),
+  });
+}
+
+type Props = { value: ReminderTime; onChange: (time: ReminderTime) => void };
+
+/** The big time chooser: the wheel on iPhone, big tappable time on Android. */
+export function TimeField({ value, onChange }: Props) {
   if (Platform.OS === 'android') {
-    const open = () =>
-      DateTimePickerAndroid.open({ value: date, mode: 'time', onValueChange: handle });
     return (
       <Pressable
-        onPress={open}
+        onPress={() => openAndroidClock(value, onChange)}
         accessibilityRole="button"
         accessibilityLabel={`Reminder time, ${formatReminderTime(value)}`}
-        style={({ pressed }) => [variant === 'pill' && styles.pill, pressed && { opacity: 0.6 }]}>
-        <Text style={variant === 'pill' ? styles.pillText : styles.bigTime}>
-          {formatReminderTime(value)}
-        </Text>
+        style={({ pressed }) => pressed && { opacity: 0.6 }}>
+        <Text style={styles.bigTime}>{formatReminderTime(value)}</Text>
       </Pressable>
     );
   }
-
   return (
     <DateTimePicker
-      value={date}
+      value={toDate(value)}
       mode="time"
-      display={variant === 'wheel' ? 'spinner' : 'compact'}
+      display="spinner"
       // The cards are always white, even when the phone is in dark mode.
       themeVariant="light"
-      onValueChange={handle}
-      style={variant === 'wheel' ? styles.wheel : undefined}
+      onValueChange={(_event: unknown, picked: Date) => onChange(fromDate(picked))}
+      style={styles.wheel}
     />
+  );
+}
+
+/**
+ * The small time pill for a settings row. On iPhone, `onPress` should show
+ * or hide a TimeField under the row (`open` darkens the pill meanwhile).
+ */
+export function TimePill({
+  value,
+  onChange,
+  onPress,
+  open = false,
+}: Props & { onPress: () => void; open?: boolean }) {
+  return (
+    <Pressable
+      onPress={Platform.OS === 'android' ? () => openAndroidClock(value, onChange) : onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Reminder time, ${formatReminderTime(value)}`}
+      accessibilityState={{ expanded: open }}
+      hitSlop={8}
+      style={({ pressed }) => [styles.pill, (open || pressed) && styles.pillOpen]}>
+      <Text style={styles.pillText}>{formatReminderTime(value)}</Text>
+    </Pressable>
   );
 }
 
@@ -66,11 +95,19 @@ const styles = StyleSheet.create({
     color: brand.ink,
     paddingVertical: 24,
   },
+  // Snug around the time, the same size of type as the row's label.
   pill: {
-    backgroundColor: '#F7F7F7',
-    borderRadius: 8,
+    backgroundColor: '#F2F2F2',
+    borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  pillText: { ...rounded('medium'), fontSize: 15, color: brand.ink },
+  pillOpen: { backgroundColor: '#E8E8E8' },
+  pillText: {
+    ...rounded('medium'),
+    fontSize: 15,
+    lineHeight: 20,
+    color: brand.ink,
+    fontVariant: ['tabular-nums'],
+  },
 });

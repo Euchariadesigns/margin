@@ -78,7 +78,7 @@ export function ReminderOffer({ suggestedTime, onDone }: Props) {
         </View>
 
         <Card style={styles.picker}>
-          <TimeField value={time} onChange={setTime} variant="wheel" />
+          <TimeField value={time} onChange={setTime} />
         </Card>
 
         <View style={styles.spacer} />

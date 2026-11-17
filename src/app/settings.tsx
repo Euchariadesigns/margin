@@ -10,10 +10,11 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PaperBackground } from '@/components/paper-background';
-import { TimeField } from '@/components/time-field';
+import { TimeField, TimePill } from '@/components/time-field';
 import { Card } from '@/components/ui/card';
 import { ChevronIcon, ShareIcon } from '@/components/ui/icons';
 import { CloseButton } from '@/components/ui/round-button';
@@ -33,6 +34,7 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const [loaded, setLoaded] = useState(false);
   const [time, setTime] = useState<ReminderTime | null>(null);
+  const [choosingTime, setChoosingTime] = useState(false);
 
   useEffect(() => {
     getReminderTime(db).then((saved) => {
@@ -43,6 +45,7 @@ export default function SettingsScreen() {
 
   async function update(next: ReminderTime | null) {
     setTime(next);
+    if (!next) setChoosingTime(false);
     await setReminderTime(db, next);
     if (next) await ensureNotificationPermission();
     await syncReminders(db);
@@ -67,8 +70,19 @@ export default function SettingsScreen() {
                 <>
                   <View style={styles.divider} />
                   <Row label="Time">
-                    <TimeField value={time} onChange={update} variant="pill" />
+                    <TimePill
+                      value={time}
+                      onChange={update}
+                      open={choosingTime}
+                      onPress={() => setChoosingTime((open) => !open)}
+                    />
                   </Row>
+                  {/* iPhone: the wheel opens under the row, like Calendar. */}
+                  {choosingTime && (
+                    <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)}>
+                      <TimeField value={time} onChange={update} />
+                    </Animated.View>
+                  )}
                 </>
               )}
             </Card>
