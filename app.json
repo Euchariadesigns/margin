@@ -61,6 +61,12 @@
     "web": {
       "output": "single",
       "favicon": "./public/favicon.png"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "ce34e06a-f72c-4171-97be-06c5201e3441"
+      }
+    },
+    "owner": "ukheriah"
   }
 }
