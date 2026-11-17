@@ -113,22 +113,23 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   );
 }
 
-/** Liquid Glass where the phone has it, otherwise the soft white pill. */
+/**
+ * Liquid Glass where the phone has it, otherwise the soft white pill.
+ * The glass is a layer behind the icons, not around them: icons placed
+ * inside the glass get Apple's see-through treatment, which made the
+ * unselected icon look grey instead of Margin's black.
+ */
 function BarBackground({ children }: { children: ReactNode }) {
-  if (USE_GLASS) {
-    return (
-      <GlassView
-        style={styles.bar}
-        glassEffectStyle="regular"
-        colorScheme="light"
-        isInteractive
-        accessibilityRole="tablist">
-        {children}
-      </GlassView>
-    );
-  }
   return (
-    <View style={[styles.bar, styles.plainBar]} accessibilityRole="tablist">
+    <View style={[styles.bar, !USE_GLASS && styles.plainBar]} accessibilityRole="tablist">
+      {USE_GLASS && (
+        <GlassView
+          style={styles.glass}
+          glassEffectStyle="regular"
+          colorScheme="light"
+          pointerEvents="none"
+        />
+      )}
       {children}
     </View>
   );
@@ -141,6 +142,14 @@ const styles = StyleSheet.create({
     padding: PADDING,
     flexDirection: 'row',
     gap: TAB_GAP,
+    borderRadius: BAR_HEIGHT / 2,
+  },
+  glass: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     borderRadius: BAR_HEIGHT / 2,
   },
   plainBar: {
