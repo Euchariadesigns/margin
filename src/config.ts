@@ -18,9 +18,8 @@ export const REMINDERS_AVAILABLE = Platform.OS !== 'web';
 export const DEV_THINKING_MINUTES: number | null = __DEV__ ? 1 : null;
 
 /**
- * The link people share with "Share Margin". We don't have one until the
- * app is in the App Store / Google Play. Until then, only the message is
- * shared. TODO before launch: add the store link (or a website that
- * points to both stores).
+ * The link people share with "Share Margin": the website, which works on
+ * any phone (on iPhone: Share → Add to Home Screen). When the app is in
+ * the App Store / Google Play, this can point to a page linking to both.
  */
-export const APP_SHARE_LINK: string | null = null;
+export const APP_SHARE_LINK: string | null = 'https://trymargin.expo.app';

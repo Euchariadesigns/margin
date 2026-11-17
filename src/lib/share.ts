@@ -18,7 +18,7 @@ export async function shareMargin(): Promise<void> {
       // sheet show Margin's icon and name at the top, taken from the page.
       await Share.share({ message: SHARE_MESSAGE, url: APP_SHARE_LINK });
     } else {
-      // Until there is a link, iOS shows its plain "text" symbol (A|) at the top.
+      // Android and the website: the link goes at the end of the message.
       const message = APP_SHARE_LINK ? `${SHARE_MESSAGE}\n${APP_SHARE_LINK}` : SHARE_MESSAGE;
       await Share.share({ message });
     }
