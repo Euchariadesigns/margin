@@ -50,7 +50,7 @@ type SymbolName = ComponentProps<typeof SymbolView>['name'];
 
 /** Each tab's icon and spoken name, by route name. */
 const TABS: Record<string, { icon: SymbolName; label: string }> = {
-  index: { icon: { ios: 'pencil.and.scribble', android: 'edit_note' }, label: 'Practice' },
+  index: { icon: { ios: 'pencil.and.scribble', android: 'draw' }, label: 'Practice' },
   notes: { icon: { ios: 'book.closed', android: 'menu_book' }, label: 'Notes' },
 };
 

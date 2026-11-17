@@ -20,13 +20,14 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { StyleSheet, useColorScheme, View } from 'react-native';
+import { Platform, StyleSheet, useColorScheme, View } from 'react-native';
 import Animated, { Easing, FadeOut } from 'react-native-reanimated';
 
 import { FirstOpenSounds } from '@/components/first-open-sounds';
 import { LAUNCH_ANIMATION_MS, LaunchScreen } from '@/components/launch-screen';
 import { DATABASE_NAME, migrateDatabase } from '@/data/database';
 import { setUpNotifications } from '@/lib/notifications';
+import { prepareTimeUpSound } from '@/lib/time-up-sound';
 import { useNotificationNavigation } from '@/lib/use-notification-navigation';
 import { IntroGateProvider, useIntroGate } from '@/logic/intro-gate';
 import { fontsToLoad } from '@/theme/fonts';
@@ -38,6 +39,7 @@ const FIRST_OPEN_MIN_MS = LAUNCH_ANIMATION_MS + 450;
 
 SplashScreen.preventAutoHideAsync();
 setUpNotifications();
+prepareTimeUpSound();
 
 export default function RootLayout() {
   const scheme = useColorScheme();
@@ -71,7 +73,8 @@ function AppStack() {
 
   return (
     <View style={styles.fill}>
-      {introSeen === false && <FirstOpenSounds revealing={ready} />}
+      {/* Not on the web: browsers block sound before the first tap. */}
+      {introSeen === false && Platform.OS !== 'web' && <FirstOpenSounds revealing={ready} />}
       {ready && (
         <Stack>
           <Stack.Protected guard={!introSeen}>

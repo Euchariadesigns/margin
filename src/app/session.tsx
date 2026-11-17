@@ -14,7 +14,6 @@
  *
  * The X asks before stopping, since the thinking time would be lost.
  */
-import { useAudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Redirect, router } from 'expo-router';
@@ -39,6 +38,7 @@ import { PaperBackground } from '@/components/paper-background';
 import { PhotoFlow } from '@/components/photo-flow';
 import { ReminderOffer } from '@/components/reminder-offer';
 import { REMINDERS_AVAILABLE } from '@/config';
+import { playTimeUpSound } from '@/lib/time-up-sound';
 import { Card } from '@/components/ui/card';
 import { CameraIcon } from '@/components/ui/icons';
 import { PillButton } from '@/components/ui/pill-button';
@@ -230,16 +230,14 @@ function GlidingQuestion({ text }: { text: string }) {
 
 /** When thinking time ends while they're here: a soft chord and a gentle buzz. */
 function useTimeUpMoment(thinking: boolean) {
-  const chord = useAudioPlayer(require('@/assets/sounds/time-up.m4a'));
   const wasThinking = useRef(thinking);
   useEffect(() => {
     if (wasThinking.current && !thinking) {
-      chord.seekTo(0);
-      chord.play();
+      playTimeUpSound();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     }
     wasThinking.current = thinking;
-  }, [thinking, chord]);
+  }, [thinking]);
 }
 
 /** Keeps the screen on during thinking, so the timer doesn't go dark. */
