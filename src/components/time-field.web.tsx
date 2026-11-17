@@ -29,7 +29,8 @@ function TimeInput({ value, onChange, style }: Props & { style: CSSProperties })
         if (Number.isFinite(hour) && Number.isFinite(minute)) onChange({ hour, minute });
       }}
       style={{
-        fontFamily: 'Nunito_500Medium, system-ui, sans-serif',
+        fontFamily: 'ui-rounded, Nunito_500Medium, system-ui, sans-serif',
+        fontWeight: 500,
         color: brand.ink,
         border: 'none',
         outline: 'none',

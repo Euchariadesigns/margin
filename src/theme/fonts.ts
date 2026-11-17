@@ -12,6 +12,10 @@
  * have them (and Apple doesn't allow adding them), so Android uses the
  * closest free look-alikes: Nunito (rounded) and Caveat (handwritten).
  * Cormorant Upright is a free Google font, bundled for both.
+ *
+ * Web: Safari on iPhone and Mac can use Apple's rounded font and Bradley
+ * Hand too, so the web asks for those first and falls back to Nunito and
+ * Caveat in other browsers.
  */
 // Each weight is imported on its own, so only these files go into the app
 // (importing the whole family would add every weight, about 13 MB).
@@ -34,19 +38,33 @@ const androidFamily = {
   bold: 'Nunito_700Bold',
 } as const;
 
+/** True on the web in an Apple browser (iPhone, iPad, Mac), which has Apple's fonts. */
+const appleWeb =
+  Platform.OS === 'web' &&
+  typeof navigator !== 'undefined' &&
+  /iPhone|iPad|Macintosh/.test(navigator.userAgent);
+
 /** The rounded font at the given weight. */
 export function rounded(weight: Weight): TextStyle {
-  return Platform.OS === 'ios'
-    ? { fontFamily: 'ui-rounded', fontWeight: iosWeight[weight] }
-    : { fontFamily: androidFamily[weight] };
+  if (Platform.OS === 'ios') return { fontFamily: 'ui-rounded', fontWeight: iosWeight[weight] };
+  if (Platform.OS === 'web') {
+    // A list: the browser uses the first one it has.
+    return {
+      fontFamily: `ui-rounded, ${androidFamily[weight]}, system-ui, sans-serif`,
+      fontWeight: iosWeight[weight],
+    };
+  }
+  return { fontFamily: androidFamily[weight] };
 }
 
 /** The handwritten font (the founder's signature), at the Figma size. */
 export function handwriting(size: number): TextStyle {
-  return Platform.OS === 'ios'
-    ? { fontFamily: 'BradleyHandITCTT-Bold', fontSize: size }
-    : // Caveat is drawn smaller than Bradley Hand, so it's bumped up a little.
-      { fontFamily: 'Caveat_700Bold', fontSize: Math.round(size * 1.22) };
+  if (Platform.OS === 'ios') return { fontFamily: 'BradleyHandITCTT-Bold', fontSize: size };
+  if (appleWeb) {
+    return { fontFamily: '"Bradley Hand", Caveat_700Bold', fontWeight: '700', fontSize: size };
+  }
+  // Caveat is drawn smaller than Bradley Hand, so it's bumped up a little.
+  return { fontFamily: 'Caveat_700Bold', fontSize: Math.round(size * 1.22) };
 }
 
 /** The serif, for the question, the timer and headlines. */
@@ -56,10 +74,13 @@ export function serif(weight: 'semibold' | 'bold'): TextStyle {
   };
 }
 
-/** Fonts to load on launch. iPhone has its rounded and handwriting fonts built in. */
+/**
+ * Fonts to load on launch. iPhone (and Safari) has its rounded and
+ * handwriting fonts built in, so it skips the look-alikes.
+ */
 const serifFonts = { CormorantUpright_600SemiBold, CormorantUpright_700Bold };
 export const fontsToLoad: Record<string, number> =
-  Platform.OS === 'ios'
+  Platform.OS === 'ios' || appleWeb
     ? serifFonts
     : {
         ...serifFonts,

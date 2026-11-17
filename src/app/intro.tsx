@@ -86,7 +86,11 @@ export default function IntroScreen() {
       <Animated.View
         style={[
           styles.page,
-          { paddingTop: insets.top + 8, paddingBottom: Math.max(insets.bottom, 16) + 7 },
+          // In Safari (before Add to Home Screen) there's no top inset, so keep a little room.
+          {
+            paddingTop: Math.max(insets.top, 24) + 8,
+            paddingBottom: Math.max(insets.bottom, 16) + 7,
+          },
           entrance,
         ]}>
         <View style={styles.header}>

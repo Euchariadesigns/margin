@@ -124,7 +124,10 @@ export default function SessionScreen() {
     );
   }
 
-  const screenPadding = { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 16 };
+  const screenPadding = {
+    paddingTop: Math.max(insets.top, 12) + 12,
+    paddingBottom: insets.bottom + 16,
+  };
 
   return (
     <PaperBackground>
