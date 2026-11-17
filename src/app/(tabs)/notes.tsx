@@ -142,6 +142,7 @@ function FocusView({ notes, switchButton }: { notes: SavedSession[]; switchButto
         {cardHeight > 0 && (
           <FlatList
             ref={pager}
+            style={{ flexGrow: 0, height: cardHeight }}
             data={notes}
             keyExtractor={(n) => String(n.id)}
             horizontal
@@ -186,8 +187,8 @@ function FocusView({ notes, switchButton }: { notes: SavedSession[]; switchButto
           </Pressable>
         )}
       />
-      {/* Room for the tab bar. */}
-      <View style={{ height: tabBarRoom - 16 }} />
+      {/* Room for the tab bar, plus a clear gap between the frames and the bar. */}
+      <View style={{ height: tabBarRoom + 4 }} />
     </>
   );
 }
@@ -342,7 +343,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.9, transform: [{ scale: 0.99 }] },
 
   // One at a time
-  cardArea: { flex: 1, marginTop: 28 },
+  // The card sits in the middle of the space between the title and the strip.
+  cardArea: { flex: 1, marginTop: 16, justifyContent: 'center' },
   page: { alignItems: 'center' },
   card: {
     borderRadius: 21.46,
