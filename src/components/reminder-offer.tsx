@@ -1,4 +1,7 @@
 /**
+ * Also shown the first time Margin opens from the Home Screen with their
+ * progress carried over from the browser (website): "Welcome back".
+ *
  * Shown once, right after the first note is saved (Figma: "set reminder
  * (after first note)", 606:1948): first a well done for finishing their
  * first day, then the offer of a daily reminder.
@@ -26,9 +29,11 @@ import { layout } from '@/theme/tokens';
 type Props = {
   suggestedTime: ReminderTime;
   onDone: () => void;
+  /** Just moved to the Home Screen (website): "You're all set." */
+  welcome?: boolean;
 };
 
-export function ReminderOffer({ suggestedTime, onDone }: Props) {
+export function ReminderOffer({ suggestedTime, onDone, welcome = false }: Props) {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
   const [time, setTime] = useState(suggestedTime);
@@ -78,13 +83,14 @@ export function ReminderOffer({ suggestedTime, onDone }: Props) {
 
   return (
     <PaperBackground>
-      <TopBar title="Day 1 done" />
+      <TopBar title={welcome ? 'Welcome back' : 'Day 1 done'} />
       <View style={[styles.screen, { paddingBottom: insets.bottom + 44 }]}>
         <View style={styles.intro}>
-          <Headline style={styles.headline}>Well done.</Headline>
+          <Headline style={styles.headline}>{welcome ? 'You’re all set.' : 'Well done.'}</Headline>
           <BodyText style={styles.center}>
-            You’ve closed today’s gap. Before you go, would you like a gentle reminder each day?
-            It makes it easier to keep going.
+            {welcome
+              ? 'Margin is on your Home Screen now, and your progress came with you. Would you like a gentle reminder each day? It makes it easier to keep going.'
+              : 'You’ve closed today’s gap. Before you go, would you like a gentle reminder each day? It makes it easier to keep going.'}
           </BodyText>
         </View>
 

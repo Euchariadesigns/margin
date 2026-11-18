@@ -16,19 +16,25 @@
  * it fades to reveal the intro. On the website, browsers block sound until
  * a tap, so a first visit waits on "Tap to open" before the notebook
  * builds and the sounds play.
+ *
+ * Website: when Margin opens from the Home Screen for the first time with
+ * progress carried over from the browser (lib/carry), it carries on from
+ * there and greets them with the reminder offer.
  */
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { SQLiteProvider } from 'expo-sqlite';
+import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, useColorScheme, View } from 'react-native';
 import Animated, { Easing, FadeOut } from 'react-native-reanimated';
 
 import { FirstOpenSounds } from '@/components/first-open-sounds';
+import { ReminderOffer } from '@/components/reminder-offer';
 import { LAUNCH_ANIMATION_MS, LaunchScreen } from '@/components/launch-screen';
 import { DATABASE_NAME, migrateDatabase } from '@/data/database';
-import { setUpNotifications } from '@/lib/notifications';
+import { justCarriedIn, takeCarriedProgress } from '@/lib/carry';
+import { REMINDERS_AVAILABLE, setUpNotifications } from '@/lib/notifications';
 import { prepareTimeUpSound } from '@/lib/time-up-sound';
 import { useNotificationNavigation } from '@/lib/use-notification-navigation';
 import { loadOpeningSounds, playTear, startOpeningSounds } from '@/lib/web-opening-sounds';
@@ -48,7 +54,7 @@ export default function RootLayout() {
   const scheme = useColorScheme();
   useNotificationNavigation();
   return (
-    <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrateDatabase}>
+    <SQLiteProvider databaseName={DATABASE_NAME} onInit={openDatabase}>
       <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
         <IntroGateProvider>
           <AppStack />
@@ -58,9 +64,17 @@ export default function RootLayout() {
   );
 }
 
+/** Sets up the database, then (website) brings in progress from the browser. */
+async function openDatabase(db: SQLiteDatabase) {
+  await migrateDatabase(db);
+  await takeCarriedProgress(db);
+}
+
 function AppStack() {
   const { introSeen } = useIntroGate();
   const [fontsLoaded, fontError] = useFonts(fontsToLoad);
+  // Website: just moved to the Home Screen with their progress? Welcome.
+  const [welcome, setWelcome] = useState(() => (REMINDERS_AVAILABLE ? justCarriedIn() : null));
   // If a font fails to load, carry on with the phone's default font.
   // Website, first visit: wait for "Tap to open" (see the note at the top).
   const [tapped, setTapped] = useState(false);
@@ -92,6 +106,10 @@ function AppStack() {
   function openFromTap() {
     startOpeningSounds(); // inside the tap, so the browser allows it
     setTapped(true);
+  }
+
+  if (ready && welcome) {
+    return <ReminderOffer welcome suggestedTime={welcome} onDone={() => setWelcome(null)} />;
   }
 
   return (

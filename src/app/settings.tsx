@@ -88,9 +88,9 @@ export default function SettingsScreen() {
       <TopBar title="Settings" left={<CloseButton onPress={() => router.back()} label="Close" />} />
       {loaded && (
         <View style={[styles.screen, { paddingBottom: insets.bottom + 44 }]}>
-          {/* iPhone, in a Safari tab: reminders need Margin on the Home Screen. */}
+          {/* iPhone, in a browser tab: reminders need Margin on the Home Screen. */}
           {REMINDERS_NEED_HOME_SCREEN && (
-            <Group label="Reminder" note="In Safari, tap Share, then Add to Home Screen.">
+            <Group label="Reminder" note="In your browser, tap Share, then Add to Home Screen.">
               <Card style={styles.card}>
                 <Text style={[styles.rowLabel, styles.hint]}>
                   Add Margin to your Home Screen to get a daily reminder.

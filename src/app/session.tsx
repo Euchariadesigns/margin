@@ -36,7 +36,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Countdown } from '@/components/countdown';
 import { PaperBackground } from '@/components/paper-background';
 import { PhotoFlow } from '@/components/photo-flow';
+import { HomeScreenOffer } from '@/components/home-screen-offer';
 import { ReminderOffer } from '@/components/reminder-offer';
+import { homeScreenOffer, type HomeScreenOffer as Offer } from '@/lib/carry';
 import { REMINDERS_AVAILABLE } from '@/lib/notifications';
 import { playTimeUpSound } from '@/lib/time-up-sound';
 import { Card } from '@/components/ui/card';
@@ -64,6 +66,7 @@ export default function SessionScreen() {
   // Set once we're on our way out, so the screen doesn't also redirect.
   const [leaving, setLeaving] = useState(false);
   const [reminderOffer, setReminderOffer] = useState<ReminderTime | null>(null);
+  const [homeOffer, setHomeOffer] = useState<Offer | null>(null);
 
   const thinking = stage?.stage === 'thinking';
   useTimeUpMoment(thinking);
@@ -75,7 +78,10 @@ export default function SessionScreen() {
     try {
       const suggestedReminder = await actions.saveSession(photo);
       setCapturing(false);
-      if (suggestedReminder && REMINDERS_AVAILABLE) setReminderOffer(suggestedReminder);
+      // Website in a browser tab: the Home Screen is where reminders live.
+      const offer = homeScreenOffer();
+      if (offer) setHomeOffer(offer);
+      else if (suggestedReminder && REMINDERS_AVAILABLE) setReminderOffer(suggestedReminder);
       else router.back();
     } catch {
       setLeaving(false);
@@ -102,6 +108,11 @@ export default function SessionScreen() {
         },
       ],
     );
+  }
+
+  // A day done in a browser tab (website): how to move to the Home Screen.
+  if (homeOffer) {
+    return <HomeScreenOffer offer={homeOffer} onDone={() => router.back()} />;
   }
 
   // First session done: congratulations and the reminder offer.
