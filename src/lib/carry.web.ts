@@ -67,6 +67,8 @@ type Carried = {
   s: [string, string, number, string, string][];
   /** Seen the first-time guide. */
   g: boolean;
+  /** The thinking time they chose in Settings, if they chose one. */
+  t?: number;
 };
 
 /** Screens where the address can carry their progress (opening on any of them is fine). */
@@ -110,9 +112,13 @@ export async function prepareCarry(
     const guide = await db.getFirstAsync<{ value: string }>(
       "SELECT value FROM settings WHERE key = 'guide_seen'",
     );
+    const thinking = await db.getFirstAsync<{ value: string }>(
+      "SELECT value FROM settings WHERE key = 'thinking_minutes'",
+    );
     const carried: Carried = {
       s: sessions.map((s) => [s.prompt_id, s.prompt_text, s.thinking_minutes, s.day, s.completed_at]),
       g: guide?.value === '1',
+      ...(thinking && Number(thinking.value) > 0 ? { t: Number(thinking.value) } : {}),
     };
     // Only if they're still on that screen (this took a moment).
     if (onlyIfStillThere && window.location.pathname !== path) return;
@@ -158,6 +164,12 @@ export async function takeCarriedProgress(db: SQLiteDatabase): Promise<void> {
       await db.runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('intro_seen', '1')");
       if (carried.g) {
         await db.runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('guide_seen', '1')");
+      }
+      if (typeof carried.t === 'number' && carried.t > 0 && carried.t <= 60) {
+        await db.runAsync(
+          "INSERT OR REPLACE INTO settings (key, value) VALUES ('thinking_minutes', ?)",
+          String(carried.t),
+        );
       }
       await db.runAsync('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', CARRIED_IN, '1');
     });

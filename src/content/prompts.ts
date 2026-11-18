@@ -23,7 +23,6 @@
  * How it works:
  * - Prompts are shown in the order they appear below, top to bottom.
  * - Each completed session moves the user to the next prompt, the next day.
- * - Each level has its own thinking time, in minutes.
  *
  * Topping up:
  * - Add new prompts at the END of the list (in the last level, or in a new
@@ -37,8 +36,9 @@
  *   to remember which prompts were done.
  * - Keep the commas between items.
  *
- * Thinking time grows with the levels, like the prompts: 5, 10, 15, 20
- * and 30 minutes. To change a level’s time, change its `thinkingMinutes`.
+ * Thinking time: people choose it in Settings (1 minute until they do),
+ * so the levels' `thinkingMinutes` aren't used right now. They're kept in
+ * case thinking time should grow with the levels again later.
  */
 
 export type Prompt = {
@@ -51,7 +51,7 @@ export type Prompt = {
 export type Level = {
   /** Short name for the level (for us; may or may not be shown in the app). */
   name: string;
-  /** How long the thinking timer runs for prompts in this level. */
+  /** Not used right now: the thinking time is chosen in Settings. */
   thinkingMinutes: number;
   prompts: Prompt[];
 };

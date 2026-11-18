@@ -1,6 +1,7 @@
 /**
  * Settings, opened from the gear on Practice (Figma draft: "settings").
  *
+ * - Thinking time: how long the timer runs (1 minute until they choose).
  * - Reminder: a daily reminder on or off, and its time.
  * - Share Margin: invite a friend (only an invitation, never their notes).
  * - A quiet promise at the bottom: notes never leave the phone.
@@ -15,6 +16,7 @@ import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { MinutesChoices, MinutesPill } from '@/components/minutes-choice';
 import { PaperBackground } from '@/components/paper-background';
 import { TimeField, TimePill } from '@/components/time-field';
 import { Card } from '@/components/ui/card';
@@ -22,7 +24,14 @@ import { ChevronIcon, ShareIcon } from '@/components/ui/icons';
 import { CloseButton } from '@/components/ui/round-button';
 import { Toggle } from '@/components/ui/toggle';
 import { TopBar } from '@/components/ui/top-bar';
-import { getReminderTime, setReminderTime, type ReminderTime } from '@/data/settings';
+import {
+  getReminderTime,
+  getThinkingMinutes,
+  setReminderTime,
+  setThinkingMinutes,
+  THINKING_MINUTES_CHOICES,
+  type ReminderTime,
+} from '@/data/settings';
 import {
   REMINDERS_AVAILABLE,
   REMINDERS_NEED_HOME_SCREEN,
@@ -43,6 +52,8 @@ export default function SettingsScreen() {
   const [loaded, setLoaded] = useState(false);
   const [time, setTime] = useState<ReminderTime | null>(null);
   const [choosingTime, setChoosingTime] = useState(false);
+  const [minutes, setMinutes] = useState(1);
+  const [choosingMinutes, setChoosingMinutes] = useState(false);
   const { replayIntro } = useIntroGate();
 
   /** Hidden: everything deleted, Margin opens like the very first time. */
@@ -66,11 +77,17 @@ export default function SettingsScreen() {
   }
 
   useEffect(() => {
-    getReminderTime(db).then((saved) => {
+    Promise.all([getReminderTime(db), getThinkingMinutes(db)]).then(([saved, savedMinutes]) => {
       setTime(saved);
+      setMinutes(savedMinutes);
       setLoaded(true);
     });
   }, [db]);
+
+  async function chooseMinutes(next: number) {
+    setMinutes(next);
+    await setThinkingMinutes(db, next);
+  }
 
   async function update(next: ReminderTime | null) {
     // Ask first, straight from the tap: browsers only ask then.
@@ -88,6 +105,27 @@ export default function SettingsScreen() {
       <TopBar title="Settings" left={<CloseButton onPress={() => router.back()} label="Close" />} />
       {loaded && (
         <View style={[styles.screen, { paddingBottom: insets.bottom + 44 }]}>
+          <Group label="Thinking time" note="How long you think before you write.">
+            <Card style={styles.card}>
+              <Row label="Timer">
+                <MinutesPill
+                  value={minutes}
+                  open={choosingMinutes}
+                  onPress={() => setChoosingMinutes((open) => !open)}
+                />
+              </Row>
+              {choosingMinutes && (
+                <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)}>
+                  <MinutesChoices
+                    choices={THINKING_MINUTES_CHOICES}
+                    value={minutes}
+                    onChange={chooseMinutes}
+                  />
+                </Animated.View>
+              )}
+            </Card>
+          </Group>
+
           {/* iPhone, in a browser tab: reminders need Margin on the Home Screen. */}
           {REMINDERS_NEED_HOME_SCREEN && (
             <Group label="Reminder" note="In your browser, tap Share, then Add to Home Screen.">

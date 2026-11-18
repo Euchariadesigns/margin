@@ -6,7 +6,8 @@
  * - The question, big, in the serif.
  * - How it works, in a card: only on the first few days, after that
  *   people know and it would just be noise.
- * - "Start · 10 min" opens the session. The question glides into it.
+ * - "Start · 1 min" opens the session (the time is chosen in Settings).
+ *   The question glides into it.
  *
  * The very first time, a short guide shows where things are (it lives in
  * the tabs layout: components/first-time-guide).
@@ -30,10 +31,11 @@ import { PillButton, SecondaryButton, TextButton } from '@/components/ui/pill-bu
 import { RoundButton } from '@/components/ui/round-button';
 import { TopBar } from '@/components/ui/top-bar';
 import { BodyText, Headline, QuestionText } from '@/components/ui/text';
-import { DEV_THINKING_MINUTES } from '@/config';
 import { sayHello } from '@/lib/hello';
+import { REMINDERS_AVAILABLE } from '@/lib/notifications';
 import { useGuideTarget } from '@/logic/guide-targets';
 import { rememberQuestionPosition } from '@/logic/question-handoff';
+import { formatReminderTime } from '@/logic/reminders';
 import { usePractice } from '@/logic/use-practice';
 import { layout } from '@/theme/tokens';
 
@@ -42,7 +44,7 @@ const SHOW_HOW_IT_WORKS_UNTIL_DAY = 3;
 
 export default function PracticeScreen() {
   const tabBarRoom = useTabBarRoom();
-  const { loading, today, active, latest, actions } = usePractice();
+  const { loading, today, active, latest, thinkingMinutes, reminder, actions } = usePractice();
   const questionRef = useRef<ComponentRef<typeof View>>(null);
   const questionY = useRef<number | null>(null);
   const settingsTarget = useGuideTarget('settings');
@@ -90,8 +92,8 @@ export default function PracticeScreen() {
         </View>
       </>
     );
-  } else if (today?.kind === 'ready') {
-    const minutes = DEV_THINKING_MINUTES ?? today.prompt.thinkingMinutes;
+  } else if (today?.kind === 'ready' && thinkingMinutes) {
+    const minutes = thinkingMinutes;
     content = (
       <>
         <View ref={questionRef} onLayout={measureQuestion}>
@@ -124,9 +126,7 @@ export default function PracticeScreen() {
         )}
         <View style={styles.doneText}>
           <Headline>Gap closed.</Headline>
-          <BodyText style={styles.center}>
-            See you tomorrow. Your next question arrives after midnight.
-          </BodyText>
+          <BodyText style={styles.center}>{seeYouTomorrow(reminder)}</BodyText>
         </View>
         {latest && (
           <View style={styles.buttonGap}>
@@ -177,6 +177,15 @@ export default function PracticeScreen() {
       </View>
     </PaperBackground>
   );
+}
+
+/** Under "Gap closed.": a nudge to turn on the reminder, if it's off. */
+function seeYouTomorrow(reminder: ReturnType<typeof usePractice>['reminder']): string {
+  if (reminder) return `See you tomorrow. We’ll remind you at ${formatReminderTime(reminder)}.`;
+  if (REMINDERS_AVAILABLE) {
+    return 'See you tomorrow. Turn on a reminder in Settings so you don’t miss your next question.';
+  }
+  return 'See you tomorrow.';
 }
 
 function minutesText(minutes: number): string {

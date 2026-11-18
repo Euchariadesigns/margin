@@ -11,7 +11,6 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { DEV_THINKING_MINUTES } from '@/config';
 import { promptOrder, type OrderedPrompt } from '@/content/prompt-order';
 import {
   clearActiveSession,
@@ -23,7 +22,13 @@ import {
 } from '@/data/active-session';
 import { deleteAllPhotos, deletePhoto, keepPhoto } from '@/data/photos';
 import { countSessions, deleteAllSessions, listSessions, type SavedSession } from '@/data/sessions';
-import { hasOfferedReminder, resetReminderSettings, type ReminderTime } from '@/data/settings';
+import {
+  getReminderTime,
+  getThinkingMinutes,
+  hasOfferedReminder,
+  resetReminderSettings,
+  type ReminderTime,
+} from '@/data/settings';
 import { localDayKey, msUntilNextMidnight } from '@/lib/dates';
 import {
   cancelThinkingDoneAlert,
@@ -37,8 +42,18 @@ import { syncReminders } from './reminders';
 import { getSessionStage, thinkingEndsAt } from './session-stage';
 import { groupByWeek, nextWeeklyRecap } from './weeks';
 
-/** `latest` is the most recent saved note (for "Gap closed"). */
-type Loaded = { today: TodayState; active: ActiveSession | null; latest: SavedSession | null };
+/**
+ * `latest` is the most recent saved note (for "Gap closed").
+ * `thinkingMinutes` is the timer length chosen in Settings.
+ * `reminder` is the daily reminder time, or null when it's off.
+ */
+type Loaded = {
+  today: TodayState;
+  active: ActiveSession | null;
+  latest: SavedSession | null;
+  thinkingMinutes: number;
+  reminder: ReminderTime | null;
+};
 
 export function usePractice() {
   const db = useSQLiteContext();
@@ -46,11 +61,18 @@ export function usePractice() {
   const [now, setNow] = useState(() => new Date());
 
   const refresh = useCallback(async () => {
-    const [history, active] = await Promise.all([listSessions(db), getActiveSession(db)]);
+    const [history, active, thinkingMinutes, reminder] = await Promise.all([
+      listSessions(db),
+      getActiveSession(db),
+      getThinkingMinutes(db),
+      getReminderTime(db),
+    ]);
     setLoaded({
       today: getTodayState(promptOrder, history, localDayKey()),
       active,
       latest: history[0] ?? null,
+      thinkingMinutes,
+      reminder,
     });
     setNow(new Date());
 
@@ -101,7 +123,7 @@ export function usePractice() {
       const alertsAllowed = await ensureNotificationPermission();
 
       const startedAt = new Date();
-      const thinkingMinutes = DEV_THINKING_MINUTES ?? prompt.thinkingMinutes;
+      const thinkingMinutes = await getThinkingMinutes(db);
       await startActiveSession(db, {
         promptId: prompt.id,
         promptText: prompt.text,
@@ -168,6 +190,8 @@ export function usePractice() {
     today: loaded?.today ?? null,
     active: loaded?.active ?? null,
     latest: loaded?.latest ?? null,
+    thinkingMinutes: loaded?.thinkingMinutes ?? null,
+    reminder: loaded?.reminder ?? null,
     stage,
     actions,
   };
