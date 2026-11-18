@@ -1,6 +1,6 @@
 /**
- * Small app settings stored on the phone: the daily reminder and
- * whether the welcome intro has been seen.
+ * Small app settings stored on the phone: the daily reminder, and
+ * whether the welcome intro and the first-time guide have been seen.
  */
 import type { SQLiteDatabase } from 'expo-sqlite';
 
@@ -9,6 +9,7 @@ export type ReminderTime = { hour: number; minute: number };
 const REMINDER_TIME = 'reminder_time'; // 'HH:MM', or missing when off
 const REMINDER_PROMPTED = 'reminder_prompted'; // '1' once we've offered it
 const INTRO_SEEN = 'intro_seen'; // '1' once they've tapped "Get started"
+const GUIDE_SEEN = 'guide_seen'; // '1' once they've finished the first-time guide
 
 async function get(db: SQLiteDatabase, key: string): Promise<string | null> {
   const row = await db.getFirstAsync<{ value: string }>(
@@ -72,4 +73,18 @@ export async function markIntroSeen(db: SQLiteDatabase): Promise<void> {
 /** TESTING ONLY: forget the intro was seen, so it shows again. */
 export async function resetIntro(db: SQLiteDatabase): Promise<void> {
   await remove(db, INTRO_SEEN);
+}
+
+/** Whether they've been through the first-time guide (Notes, Settings). */
+export async function hasSeenGuide(db: SQLiteDatabase): Promise<boolean> {
+  return (await get(db, GUIDE_SEEN)) === '1';
+}
+
+export async function markGuideSeen(db: SQLiteDatabase): Promise<void> {
+  await set(db, GUIDE_SEEN, '1');
+}
+
+/** TESTING ONLY: forget the guide was seen, so it shows again. */
+export async function resetGuide(db: SQLiteDatabase): Promise<void> {
+  await remove(db, GUIDE_SEEN);
 }

@@ -126,7 +126,8 @@ export default function SessionScreen() {
 
   const screenPadding = {
     paddingTop: Math.max(insets.top, 12) + 12,
-    paddingBottom: insets.bottom + 16,
+    // The bottom line ("Just think." / Take photo) sits a little higher, not on the edge.
+    paddingBottom: insets.bottom + 44,
   };
 
   return (

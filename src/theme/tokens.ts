@@ -23,6 +23,7 @@ export const brand = {
   onButton: '#FFFFFF',
   hairline: 'rgba(0, 0, 0, 0.08)', // thin divider lines
   fill: '#F7F7F7', // light grey: the time pill, and a switch that's off
+  scrim: 'rgba(0, 0, 0, 0.5)', // dims the screen behind the first-time guide
 } as const;
 
 /** Shared sizes, so every card and button looks the same everywhere. */

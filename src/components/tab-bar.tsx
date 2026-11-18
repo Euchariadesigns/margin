@@ -29,6 +29,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { withWebName } from '@/components/ui/icons';
+import { useGuideTarget } from '@/logic/guide-targets';
 import { brand } from '@/theme/tokens';
 
 /**
@@ -66,6 +67,8 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const x = useSharedValue(state.index * (TAB_WIDTH + TAB_GAP));
+  // The first-time guide points at the Notes tab.
+  const notesTarget = useGuideTarget('notes');
 
   useEffect(() => {
     const to = state.index * (TAB_WIDTH + TAB_GAP);
@@ -96,6 +99,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
           return (
             <Pressable
               key={route.key}
+              {...(route.name === 'notes' ? notesTarget : {})}
               onPress={onPress}
               accessibilityRole="tab"
               accessibilityLabel={tab.label}

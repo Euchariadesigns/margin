@@ -8,6 +8,9 @@
  *   people know and it would just be noise.
  * - "Start · 10 min" opens the session. The question glides into it.
  *
+ * The very first time, a short guide shows where Notes and the reminder
+ * setting are (components/first-time-guide).
+ *
  * Also shows: a session already in progress ("Continue"), "Gap closed."
  * once today's note is saved (with a peek at it), and the rare "More
  * soon." when every question has been answered.
@@ -18,6 +21,7 @@ import { useRef, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { BlankPage } from '@/components/blank-page';
+import { FirstTimeGuide } from '@/components/first-time-guide';
 import { NotePicture } from '@/components/note-visuals';
 import { PaperBackground } from '@/components/paper-background';
 import { useTabBarRoom } from '@/components/tab-bar';
@@ -28,6 +32,7 @@ import { RoundButton } from '@/components/ui/round-button';
 import { TopBar } from '@/components/ui/top-bar';
 import { BodyText, Headline, QuestionText } from '@/components/ui/text';
 import { DEV_THINKING_MINUTES } from '@/config';
+import { useGuideTarget } from '@/logic/guide-targets';
 import { rememberQuestionPosition } from '@/logic/question-handoff';
 import { usePractice } from '@/logic/use-practice';
 import { layout } from '@/theme/tokens';
@@ -40,6 +45,7 @@ export default function PracticeScreen() {
   const { loading, today, active, latest, actions } = usePractice();
   const questionRef = useRef<ComponentRef<typeof View>>(null);
   const questionY = useRef<number | null>(null);
+  const settingsTarget = useGuideTarget('settings');
 
   // Note where the question is on screen, for the glide into the session.
   function measureQuestion() {
@@ -137,11 +143,14 @@ export default function PracticeScreen() {
       <TopBar
         title="Close today’s gap"
         right={
-          <RoundButton
-            icon={<GearIcon />}
-            label="Settings"
-            onPress={() => router.push('/settings')}
-          />
+          // The first-time guide points at the gear.
+          <View {...settingsTarget} collapsable={false}>
+            <RoundButton
+              icon={<GearIcon />}
+              label="Settings"
+              onPress={() => router.push('/settings')}
+            />
+          </View>
         }
       />
       <View style={[styles.screen, { paddingBottom: tabBarRoom }]}>
@@ -149,6 +158,8 @@ export default function PracticeScreen() {
         <View style={styles.group}>{content}</View>
         <View style={styles.spacerBelow} />
       </View>
+      {/* The first time only: where the notes and the reminder are. */}
+      <FirstTimeGuide ready={!loading && !active} />
     </PaperBackground>
   );
 }
