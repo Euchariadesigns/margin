@@ -1,6 +1,7 @@
 /**
- * Shown once, right after the first note is saved: "Same time tomorrow?"
- * (Figma: "set reminder (after first note)", 606:1948).
+ * Shown once, right after the first note is saved (Figma: "set reminder
+ * (after first note)", 606:1948): first a well done for finishing their
+ * first day, then the offer of a daily reminder.
  *
  * - The time starts at when they just practised: one tap to say yes.
  * - "Not now" is always there; it can be set later in Settings.
@@ -77,19 +78,22 @@ export function ReminderOffer({ suggestedTime, onDone }: Props) {
 
   return (
     <PaperBackground>
-      <TopBar title="Gap closed" />
-      <View style={[styles.screen, { paddingBottom: insets.bottom + 16 }]}>
+      <TopBar title="Day 1 done" />
+      <View style={[styles.screen, { paddingBottom: insets.bottom + 44 }]}>
         <View style={styles.intro}>
-          <Headline style={styles.headline}>Same time tomorrow?</Headline>
+          <Headline style={styles.headline}>Well done.</Headline>
           <BodyText style={styles.center}>
-            A gentle nudge each day, at the time you choose. No reminder on days you’ve already
-            practised.
+            You’ve closed today’s gap. Before you go, would you like a gentle reminder each day?
+            It makes it easier to keep going.
           </BodyText>
         </View>
 
         <Card style={styles.picker}>
           <TimeField value={time} onChange={setTime} />
         </Card>
+        <BodyText style={[styles.center, styles.note]}>
+          No reminder on days you’ve already practised.
+        </BodyText>
 
         <View style={styles.spacer} />
         <View style={styles.actions}>
@@ -113,6 +117,7 @@ const styles = StyleSheet.create({
   headline: { fontSize: 36, lineHeight: 44 },
   center: { textAlign: 'center' },
   picker: { paddingVertical: 4, alignItems: 'center' },
+  note: { fontSize: 12, lineHeight: 16, marginTop: 12 },
   spacer: { flex: 1 },
   actions: { gap: 8, alignItems: 'center', marginTop: 20 },
 });

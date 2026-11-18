@@ -1,9 +1,12 @@
 /**
- * Margin's service worker (website only): shows the daily reminder.
+ * Margin's service worker (website only): shows Margin's alerts.
  *
  * Margin's reminder service (push-server/) sends an empty "wake up" at the
- * reminder time; this turns it into the notification. Keep the words in
- * sync with DAILY_REMINDER_TEXT in src/lib/notifications.ts.
+ * right time; this turns it into the notification:
+ * - "Now, write." if thinking was due to end around now (the website
+ *   leaves that time in the "margin-alerts" cache when thinking starts),
+ * - otherwise the daily reminder.
+ * Keep the words in sync with src/lib/notifications.ts.
  *
  * Every wake-up must show a notification: iPhones turn notifications off
  * for websites that receive one without showing anything.
@@ -16,16 +19,49 @@ const REMINDER = {
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
+const THINKING_DONE = {
+  title: 'Now, write.',
+  body: 'Your thinking time is over. Open your notebook and write your answer.',
+};
+/** How close to the end of thinking a wake-up counts as "Now, write.". */
+const THINKING_WINDOW = 5 * 60 * 1000;
+
 self.addEventListener('push', (event) => {
   event.waitUntil(
-    self.registration.showNotification(REMINDER.title, {
-      body: REMINDER.body,
-      icon: '/icon-192.png',
-      tag: 'daily-reminder', // a new one replaces yesterday's if it's still there
-      data: { url: '/' },
-    }),
+    (async () => {
+      if (await thinkingJustEnded()) {
+        await self.registration.showNotification(THINKING_DONE.title, {
+          body: THINKING_DONE.body,
+          icon: '/icon-192.png',
+          tag: 'thinking-done',
+          data: { url: '/session' },
+        });
+        return;
+      }
+      await self.registration.showNotification(REMINDER.title, {
+        body: REMINDER.body,
+        icon: '/icon-192.png',
+        tag: 'daily-reminder', // a new one replaces yesterday's if it's still there
+        data: { url: '/' },
+      });
+    })(),
   );
 });
+
+/** Was thinking due to end around now? (Then forget it: it's used once.) */
+async function thinkingJustEnded() {
+  try {
+    const cache = await caches.open('margin-alerts');
+    const saved = await cache.match('/thinking-ends');
+    if (!saved) return false;
+    const endsAt = Number(await saved.text());
+    if (Math.abs(Date.now() - endsAt) > THINKING_WINDOW) return false;
+    await cache.delete('/thinking-ends');
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 // Tapping it opens Margin (or brings it to the front) on Practice.
 self.addEventListener('notificationclick', (event) => {

@@ -15,7 +15,7 @@
  * once today's note is saved (with a peek at it), and the rare "More
  * soon." when every question has been answered.
  */
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useRef, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -46,6 +46,7 @@ export default function PracticeScreen() {
   const questionRef = useRef<ComponentRef<typeof View>>(null);
   const questionY = useRef<number | null>(null);
   const settingsTarget = useGuideTarget('settings');
+  const focused = useIsFocused();
 
   // Note where the question is on screen, for the glide into the session.
   function measureQuestion() {
@@ -159,7 +160,7 @@ export default function PracticeScreen() {
         <View style={styles.spacerBelow} />
       </View>
       {/* The first time only: where the notes and the reminder are. */}
-      <FirstTimeGuide ready={!loading && !active} />
+      <FirstTimeGuide name="practice" ready={!loading && !active && focused} />
     </PaperBackground>
   );
 }

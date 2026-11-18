@@ -1,12 +1,12 @@
 /**
- * Where things are on screen, for the first-time guide: the guide needs
- * to know where the Notes tab and the settings gear are, so it can light
- * them up. Each one reports its place with useGuideTarget().
+ * Where things are on screen, for the first-time guides: they need to
+ * know where the Notes tab, the settings gear and the layout switch are,
+ * so they can light them up. Each one reports its place with useGuideTarget().
  */
 import { useCallback, useEffect, useRef, useSyncExternalStore, type ComponentRef } from 'react';
 import type { View } from 'react-native';
 
-export type GuideTarget = 'notes' | 'settings';
+export type GuideTarget = 'notes' | 'settings' | 'layout';
 export type Rect = { x: number; y: number; width: number; height: number };
 
 let rects: Partial<Record<GuideTarget, Rect>> = {};

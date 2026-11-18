@@ -2,19 +2,21 @@
  * The website version of Margin's alerts. Same functions as
  * notifications.ts, so the rest of the app doesn't change.
  *
- * A website can't schedule alerts on the phone by itself, so only the
- * daily reminder works here, through Margin's reminder service
- * (push-server/):
- * - The app plans the next week of reminder times exactly as on the phone
- *   (skipping days already practised) and sends them to the service.
- * - At each time, the service wakes the browser, and public/sw.js shows
- *   "Today's question is ready".
+ * A website can't schedule alerts on the phone by itself, so they go
+ * through Margin's reminder service (push-server/):
+ * - Daily reminder: the app plans the next week of reminder times exactly
+ *   as on the phone (skipping days already practised) and sends them to
+ *   the service. At each time, the service wakes the browser, and
+ *   public/sw.js shows "Today's question is ready".
+ * - "Now, write.": when thinking starts, the app sends the moment it ends.
+ *   It also leaves that moment where sw.js can read it, so sw.js knows
+ *   this wake-up is the "Now, write." one.
  *
  * On iPhone, this only works once Margin is added to the Home Screen and
  * opened from there (Apple's rule). In a Safari tab there's no reminder;
  * Settings explains how to add it.
  *
- * The "Now, write." and "Your week in Margin" alerts are phone-only.
+ * "Your week in Margin" is phone-only.
  */
 import { PUSH_PUBLIC_KEY, PUSH_SERVER_URL } from '@/config';
 
@@ -72,9 +74,29 @@ export async function requestReminderPermission(): Promise<boolean> {
   }
 }
 
-/** On the website, nothing asks at "Start thinking": that alert is phone-only. */
+/**
+ * At "Start": asks to send alerts the first time (like the phone app), so
+ * "Now, write." can arrive if they leave Margin while thinking.
+ */
 export async function ensureNotificationPermission(): Promise<boolean> {
-  return REMINDERS_AVAILABLE && Notification.permission === 'granted';
+  if (!REMINDERS_AVAILABLE) return false;
+  if (Notification.permission === 'granted') return requestReminderPermission();
+  // Ask only once here (Settings can always ask again), never every day.
+  if (Notification.permission === 'denied' || askedAtStart()) return false;
+  return requestReminderPermission();
+}
+
+const ASKED_AT_START = 'margin-asked-alerts';
+
+/** Whether we've already asked at "Start" (and remembers that we have now). */
+function askedAtStart(): boolean {
+  try {
+    if (localStorage.getItem(ASKED_AT_START)) return true;
+    localStorage.setItem(ASKED_AT_START, '1');
+  } catch {
+    // No storage: just ask.
+  }
+  return false;
 }
 
 /** Sends the next reminder times to Margin's reminder service. Never throws. */
@@ -108,9 +130,50 @@ async function sendPlan(times: number[]): Promise<void> {
   }
 }
 
-// Phone-only alerts: nothing to do on the website.
-export async function scheduleThinkingDoneAlert(_at: Date): Promise<void> {}
-export async function cancelThinkingDoneAlert(): Promise<void> {}
+/** Where sw.js looks to tell "Now, write." from the daily reminder. */
+const ALERT_CACHE = 'margin-alerts';
+const THINKING_ENDS = '/thinking-ends';
+
+/** "Now, write." when thinking ends. Never throws. */
+export async function scheduleThinkingDoneAlert(at: Date): Promise<void> {
+  try {
+    const cache = await caches.open(ALERT_CACHE);
+    await cache.put(THINKING_ENDS, new Response(String(at.getTime())));
+  } catch {
+    // No storage: the wake-up will show the daily words instead.
+  }
+  await sendAlert(at.getTime());
+}
+
+/** Cancels "Now, write." (stopped, or saved early). Never throws. */
+export async function cancelThinkingDoneAlert(): Promise<void> {
+  try {
+    const cache = await caches.open(ALERT_CACHE);
+    await cache.delete(THINKING_ENDS);
+  } catch {
+    // Nothing stored: fine.
+  }
+  await sendAlert(null);
+}
+
+async function sendAlert(at: number | null): Promise<void> {
+  if (!REMINDERS_AVAILABLE || !PUSH_SERVER_URL) return;
+  try {
+    if (Notification.permission !== 'granted') return;
+    const ready = registration ?? (await navigator.serviceWorker.getRegistration());
+    const subscription = await ready?.pushManager.getSubscription();
+    if (!subscription) return;
+    await fetch(`${PUSH_SERVER_URL}/alert`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ endpoint: subscription.endpoint, at }),
+    });
+  } catch {
+    // Offline or the service is down: no alert this time.
+  }
+}
+
+// Phone-only: nothing to do on the website.
 export async function scheduleWeeklyRecap(_at: Date, _pageCount: number): Promise<void> {}
 
 /** The key as bytes, which every browser accepts. */

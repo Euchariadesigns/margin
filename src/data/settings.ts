@@ -9,7 +9,9 @@ export type ReminderTime = { hour: number; minute: number };
 const REMINDER_TIME = 'reminder_time'; // 'HH:MM', or missing when off
 const REMINDER_PROMPTED = 'reminder_prompted'; // '1' once we've offered it
 const INTRO_SEEN = 'intro_seen'; // '1' once they've tapped "Get started"
-const GUIDE_SEEN = 'guide_seen'; // '1' once they've finished the first-time guide
+/** '1' once they've finished that first-time guide. */
+const GUIDE_SEEN = { practice: 'guide_seen', notes: 'notes_guide_seen' } as const;
+export type GuideName = keyof typeof GUIDE_SEEN;
 
 async function get(db: SQLiteDatabase, key: string): Promise<string | null> {
   const row = await db.getFirstAsync<{ value: string }>(
@@ -75,16 +77,17 @@ export async function resetIntro(db: SQLiteDatabase): Promise<void> {
   await remove(db, INTRO_SEEN);
 }
 
-/** Whether they've been through the first-time guide (Notes, Settings). */
-export async function hasSeenGuide(db: SQLiteDatabase): Promise<boolean> {
-  return (await get(db, GUIDE_SEEN)) === '1';
+/** Whether they've been through a first-time guide (Practice's, or Notes'). */
+export async function hasSeenGuide(db: SQLiteDatabase, name: GuideName): Promise<boolean> {
+  return (await get(db, GUIDE_SEEN[name])) === '1';
 }
 
-export async function markGuideSeen(db: SQLiteDatabase): Promise<void> {
-  await set(db, GUIDE_SEEN, '1');
+export async function markGuideSeen(db: SQLiteDatabase, name: GuideName): Promise<void> {
+  await set(db, GUIDE_SEEN[name], '1');
 }
 
-/** TESTING ONLY: forget the guide was seen, so it shows again. */
-export async function resetGuide(db: SQLiteDatabase): Promise<void> {
-  await remove(db, GUIDE_SEEN);
+/** TESTING ONLY: forget the guides were seen, so they show again. */
+export async function resetGuides(db: SQLiteDatabase): Promise<void> {
+  await remove(db, GUIDE_SEEN.practice);
+  await remove(db, GUIDE_SEEN.notes);
 }

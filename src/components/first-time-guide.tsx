@@ -1,9 +1,12 @@
 /**
- * The first-time guide: right after the intro, a short tour of where
- * things are. Shown once, then never again.
+ * The first-time guides: short tours of where things are, each shown
+ * once, then never again.
  *
- * 1. The Notes tab: where their notes are kept.
- * 2. The settings gear: where they set a daily reminder.
+ * - Practice, right after the intro:
+ *   1. The Notes tab: where their notes are kept.
+ *   2. The settings gear: where they set a daily reminder.
+ * - Notes, the first time it has notes: the switch between one note at a
+ *   time and the grid.
  *
  * The screen dims, and a soft round window lights up the one thing being
  * shown, with a white card beside it (the same card as everywhere else),
@@ -29,7 +32,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { BodyText } from '@/components/ui/text';
-import { hasSeenGuide, markGuideSeen } from '@/data/settings';
+import { hasSeenGuide, markGuideSeen, type GuideName } from '@/data/settings';
 import {
   measureGuideTargets,
   useGuideRects,
@@ -40,13 +43,16 @@ import { rounded } from '@/theme/fonts';
 import { brand, layout } from '@/theme/tokens';
 
 /**
- * WHILE DEVELOPING ONLY: show the guide every time Practice opens, so it's
- * easy to keep checking. No effect in the real app.
+ * WHILE DEVELOPING ONLY: show the guides every time, so it's easy to keep
+ * checking. No effect in the real app.
  */
 const DEV_ALWAYS_SHOW_GUIDE = false;
 
 /** `padding`: room between the lit-up thing and the edge of its window. */
-const STEPS: { target: GuideTarget; padding: number; title: string; body: string }[] = [
+type Step = { target: GuideTarget; padding: number; title: string; body: string };
+
+const GUIDES: Record<GuideName, Step[]> = {
+  practice: [
   {
     target: 'notes',
     padding: 4, // exactly the tab bar's height
@@ -59,7 +65,16 @@ const STEPS: { target: GuideTarget; padding: number; title: string; body: string
     title: 'A daily reminder',
     body: 'Pick a time here, and Margin will remind you when it’s time to think.',
   },
-];
+  ],
+  notes: [
+    {
+      target: 'layout',
+      padding: 6,
+      title: 'Two ways to look back',
+      body: 'Tap here to switch between one note at a time and all your notes at once.',
+    },
+  ],
+};
 
 /** The dim area is drawn as one huge border around the window. */
 const DIM_EDGE = 2000;
@@ -69,10 +84,11 @@ const CARD_MAX_WIDTH = 340;
 const MOVE = { duration: 350 };
 
 /**
- * Shows the guide once, the first time Practice is opened.
- * `ready`: Practice has loaded and isn't in the middle of something.
+ * Shows a guide once, the first time its screen is ready.
+ * `ready`: the screen has loaded, is in front, and isn't in the middle of
+ * something.
  */
-export function FirstTimeGuide({ ready }: { ready: boolean }) {
+export function FirstTimeGuide({ name, ready }: { name: GuideName; ready: boolean }) {
   const db = useSQLiteContext();
   const [step, setStep] = useState<number | null>(null);
 
@@ -81,7 +97,7 @@ export function FirstTimeGuide({ ready }: { ready: boolean }) {
     let cancelled = false;
     // Wait for the screen to settle after the intro, then measure.
     const timer = setTimeout(async () => {
-      const seen = await hasSeenGuide(db);
+      const seen = await hasSeenGuide(db, name);
       if (cancelled || (seen && !(__DEV__ && DEV_ALWAYS_SHOW_GUIDE))) return;
       measureGuideTargets();
       setStep(0);
@@ -90,34 +106,35 @@ export function FirstTimeGuide({ ready }: { ready: boolean }) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [ready, db]);
+  }, [ready, db, name]);
 
-  if (step === null) return null;
+  const steps = GUIDES[name];
+  if (step === null || !ready) return null;
 
   function next() {
     if (step === null) return;
-    if (step < STEPS.length - 1) {
+    if (step < steps.length - 1) {
       setStep(step + 1);
     } else {
       setStep(null);
-      markGuideSeen(db).catch(() => {});
+      markGuideSeen(db, name).catch(() => {});
     }
   }
 
   return (
     <Modal transparent visible animationType="fade" statusBarTranslucent onRequestClose={next}>
-      <GuideStep step={step} onNext={next} />
+      <GuideStep steps={steps} step={step} onNext={next} />
     </Modal>
   );
 }
 
-function GuideStep({ step, onNext }: { step: number; onNext: () => void }) {
+function GuideStep({ steps, step, onNext }: { steps: Step[]; step: number; onNext: () => void }) {
   const rects = useGuideRects();
   const screen = useWindowDimensions();
   const reduceMotion = useReducedMotion();
-  const { target, padding, title, body } = STEPS[step];
+  const { target, padding, title, body } = steps[step];
   const rect = rects[target];
-  const last = step === STEPS.length - 1;
+  const last = step === steps.length - 1;
 
   const hole = rect ? windowAround(rect, padding) : null;
   const dim = useAnimatedStyle(() => {
@@ -154,8 +171,9 @@ function GuideStep({ step, onNext }: { step: number; onNext: () => void }) {
             <Text style={styles.title}>{title}</Text>
             <BodyText>{body}</BodyText>
             <View style={styles.footer}>
+              {/* "1 of 2", only when there's more than one. */}
               <Text style={styles.count}>
-                {step + 1} of {STEPS.length}
+                {steps.length > 1 ? `${step + 1} of ${steps.length}` : ''}
               </Text>
               <Pressable
                 onPress={onNext}

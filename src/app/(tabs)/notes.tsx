@@ -13,7 +13,7 @@
  * Tapping a note opens it full screen. Before the first note: the empty
  * Notes screen.
  */
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useRef, useState, type ComponentRef, type ReactNode } from 'react';
@@ -33,6 +33,7 @@ import {
 } from 'react-native';
 
 import { EmptyNotes } from '@/components/empty-notes';
+import { FirstTimeGuide } from '@/components/first-time-guide';
 import { longDate, NotePicture, shortDate } from '@/components/note-visuals';
 import { PaperBackground } from '@/components/paper-background';
 import { useTabBarRoom } from '@/components/tab-bar';
@@ -42,6 +43,7 @@ import { TopBar } from '@/components/ui/top-bar';
 import { QuestionText } from '@/components/ui/text';
 import { fillWithSampleNotes } from '@/data/sample-notes';
 import { listSessions, type SavedSession } from '@/data/sessions';
+import { useGuideTarget } from '@/logic/guide-targets';
 import { localDayKey } from '@/lib/dates';
 import { weekStartKey } from '@/logic/weeks';
 import { rounded } from '@/theme/fonts';
@@ -56,6 +58,8 @@ export default function NotesScreen() {
   // Oldest first. null while loading, so the empty screen doesn't flash.
   const [notes, setNotes] = useState<SavedSession[] | null>(null);
   const [view, setView] = useState<Layout>('focus');
+  const layoutTarget = useGuideTarget('layout');
+  const focused = useIsFocused();
 
   const reload = useCallback(() => {
     listSessions(db).then((newestFirst) => setNotes([...newestFirst].reverse()));
@@ -74,11 +78,14 @@ export default function NotesScreen() {
   if (notes.length === 0) return <EmptyNotes onFillWithSamples={fillWithSamples} />;
 
   const switchButton = (
-    <RoundButton
-      icon={view === 'focus' ? <GridIcon /> : <OneNoteIcon />}
-      label={view === 'focus' ? 'Show as grid' : 'Show one at a time'}
-      onPress={() => setView(view === 'focus' ? 'grid' : 'focus')}
-    />
+    // The first-time guide points at this switch.
+    <View {...layoutTarget} collapsable={false}>
+      <RoundButton
+        icon={view === 'focus' ? <GridIcon /> : <OneNoteIcon />}
+        label={view === 'focus' ? 'Show as grid' : 'Show one at a time'}
+        onPress={() => setView(view === 'focus' ? 'grid' : 'focus')}
+      />
+    </View>
   );
 
   return (
@@ -89,6 +96,8 @@ export default function NotesScreen() {
       ) : (
         <GridView notes={notes} switchButton={switchButton} />
       )}
+      {/* The first time there are notes: what the switch does. */}
+      <FirstTimeGuide name="notes" ready={focused} />
     </PaperBackground>
   );
 }

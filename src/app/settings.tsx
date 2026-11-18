@@ -62,7 +62,7 @@ export default function SettingsScreen() {
       <StatusBar style="dark" />
       <TopBar title="Settings" left={<CloseButton onPress={() => router.back()} label="Close" />} />
       {loaded && (
-        <View style={[styles.screen, { paddingBottom: insets.bottom + 16 }]}>
+        <View style={[styles.screen, { paddingBottom: insets.bottom + 44 }]}>
           {/* iPhone, in a Safari tab: reminders need Margin on the Home Screen. */}
           {REMINDERS_NEED_HOME_SCREEN && (
             <Group label="Reminder" note="In Safari, tap Share, then Add to Home Screen.">
@@ -169,10 +169,10 @@ const styles = StyleSheet.create({
     color: brand.inkSoft,
     paddingHorizontal: 16,
   },
-  card: { paddingVertical: 0 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54 },
+  card: { paddingVertical: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 },
   rowLabel: { ...rounded('medium'), fontSize: 15, color: brand.ink, flex: 1 },
-  hint: { paddingVertical: 16, lineHeight: 21 },
+  hint: { paddingVertical: 14, lineHeight: 21 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: brand.hairline },
   spacer: { flex: 1 },
   promise: {

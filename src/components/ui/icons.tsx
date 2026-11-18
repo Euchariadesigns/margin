@@ -74,7 +74,7 @@ export function ChevronIcon() {
   return (
     <SystemIcon
       name={{ ios: 'chevron.right', android: 'chevron_right' }}
-      size={14}
+      size={18}
       color={brand.inkSoft}
     />
   );

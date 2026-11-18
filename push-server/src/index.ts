@@ -9,6 +9,9 @@
  * 2. Every minute, this service sends a "wake up" to each browser whose
  *    reminder is due. The website's service worker (public/sw.js) then
  *    shows "Today's question is ready".
+ * 3. When someone starts thinking, the website also sends the moment the
+ *    thinking time ends (POST /alert). That one is sent on the second,
+ *    and the service worker shows "Now, write." instead.
  *
  * What's stored: the browser's notification address and the times. No
  * notes, no names, no email. The wake-up carries no message at all, so
@@ -34,6 +37,8 @@ const MAX_AHEAD = 35 * DAY;
 const SEND_PER_RUN = 40;
 /** A reminder more than 30 minutes late isn't a reminder anymore: drop it. */
 const TOO_LATE = 30 * MINUTE;
+/** Thinking lasts minutes, not hours. */
+const MAX_THINKING = 3 * 60 * MINUTE;
 
 /** Only real browser notification services, never any other address. */
 const PUSH_SERVICES = [
@@ -55,6 +60,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     const { pathname } = new URL(request.url);
     if (request.method === 'POST' && pathname === '/reminders') return planReminders(request, env);
+    if (request.method === 'POST' && pathname === '/alert') return planThinkingAlert(request, env);
     return reply(404, 'Not found');
   },
 
@@ -85,10 +91,41 @@ async function planReminders(request: Request, env: Env): Promise<Response> {
   }
 
   await env.DB.batch([
-    env.DB.prepare('DELETE FROM reminders WHERE endpoint = ?').bind(endpoint),
+    env.DB.prepare("DELETE FROM reminders WHERE endpoint = ? AND kind = 'daily'").bind(endpoint),
     ...[...new Set(times as number[])].map((at) =>
-      env.DB.prepare('INSERT INTO reminders (endpoint, at) VALUES (?, ?)').bind(endpoint, at),
+      env.DB.prepare(
+        "INSERT OR REPLACE INTO reminders (endpoint, at, kind) VALUES (?, ?, 'daily')",
+      ).bind(endpoint, at),
     ),
+  ]);
+  return reply(200, 'OK');
+}
+
+/** POST /alert {endpoint, at: ms} — when thinking ends. `at: null` cancels. */
+async function planThinkingAlert(request: Request, env: Env): Promise<Response> {
+  let input: unknown;
+  try {
+    input = await request.json();
+  } catch {
+    return reply(400, 'Expected JSON');
+  }
+  const { endpoint, at } = (input ?? {}) as { endpoint?: unknown; at?: unknown };
+  if (typeof endpoint !== 'string' || !isPushService(endpoint)) {
+    return reply(400, 'Unknown notification address');
+  }
+  const now = Date.now();
+  if (at !== null && !(Number.isInteger(at) && (at as number) > now && (at as number) < now + MAX_THINKING)) {
+    return reply(400, 'The alert must be within the next few hours');
+  }
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM reminders WHERE endpoint = ? AND kind = 'thinking'").bind(endpoint),
+    ...(at === null
+      ? []
+      : [
+          env.DB.prepare(
+            "INSERT OR REPLACE INTO reminders (endpoint, at, kind) VALUES (?, ?, 'thinking')",
+          ).bind(endpoint, at),
+        ]),
   ]);
   return reply(200, 'OK');
 }
@@ -97,22 +134,38 @@ export async function sendDueReminders(env: Env, now: number): Promise<number> {
   await env.DB.prepare('DELETE FROM reminders WHERE at < ?')
     .bind(now - TOO_LATE)
     .run();
+  // Daily reminders that are due, and thinking alerts due before the next
+  // run (those wait here for their exact second, so they're on time).
   const { results } = await env.DB.prepare(
-    'SELECT endpoint, at FROM reminders WHERE at <= ? ORDER BY at LIMIT ?',
+    `SELECT endpoint, at, kind FROM reminders
+     WHERE at <= ? OR (kind = 'thinking' AND at < ?)
+     ORDER BY at LIMIT ?`,
   )
-    .bind(now, SEND_PER_RUN)
-    .all<{ endpoint: string; at: number }>();
+    .bind(now, now + MINUTE, SEND_PER_RUN)
+    .all<{ endpoint: string; at: number; kind: string }>();
   if (results.length === 0) return 0;
+  // Claim the ones that will wait, so the next run doesn't send them too.
+  const waiting = results.filter((reminder) => reminder.at > now);
+  if (waiting.length > 0) {
+    await env.DB.batch(
+      waiting.map(({ endpoint, at }) =>
+        env.DB.prepare('DELETE FROM reminders WHERE endpoint = ? AND at = ?').bind(endpoint, at),
+      ),
+    );
+  }
 
   const signatures = new Map<string, Promise<string>>();
   const outcomes = await Promise.all(
-    results.map(async (reminder) => ({
-      ...reminder,
-      status: await wake(reminder.endpoint, env, signatures).catch((error) => {
-        console.log("Reminder failed:", String(error));
-        return 0;
-      }),
-    })),
+    results.map(async (reminder) => {
+      if (reminder.at > now) await sleep(reminder.at - Date.now());
+      return {
+        ...reminder,
+        status: await wake(reminder.endpoint, env, signatures).catch((error) => {
+          console.log('Reminder failed:', String(error));
+          return 0;
+        }),
+      };
+    }),
   );
 
   const cleanup = outcomes.flatMap(({ endpoint, at, status }) => {
@@ -146,7 +199,6 @@ async function wake(endpoint: string, env: Env, signatures: Map<string, Promise<
       Authorization: await signature,
       TTL: '3600', // if the phone is off for an hour, skip it
       Urgency: 'normal',
-      Topic: 'daily-reminder', // a newer reminder replaces an undelivered one
     },
     body: '',
   });
@@ -191,6 +243,10 @@ function isPushService(endpoint: string): boolean {
   } catch {
     return false;
   }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
 }
 
 function text(value: string): Uint8Array {

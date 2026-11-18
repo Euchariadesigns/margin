@@ -42,20 +42,39 @@ function TimeInput({ value, onChange, style }: Props & { style: CSSProperties })
   );
 }
 
-/** The big time chooser (Set reminder). */
+/**
+ * The big time chooser (Set reminder). The browser's field doesn't look
+ * tappable, so a small "Tap to change" sits under the time.
+ */
 export function TimeField({ value, onChange }: Props) {
   return (
-    <TimeInput
-      value={value}
-      onChange={onChange}
-      style={{
-        fontSize: 40,
-        textAlign: 'center',
-        background: 'transparent',
-        padding: '24px 0',
-        width: '100%',
-      }}
-    />
+    <label style={{ width: '100%', cursor: 'pointer', padding: '20px 0 18px' }}>
+      <TimeInput
+        value={value}
+        onChange={onChange}
+        style={{
+          fontSize: 40,
+          textAlign: 'center',
+          background: 'transparent',
+          padding: 0,
+          width: '100%',
+          display: 'block',
+          cursor: 'pointer',
+        }}
+      />
+      <span
+        style={{
+          display: 'block',
+          textAlign: 'center',
+          fontFamily: 'ui-rounded, Nunito_500Medium, system-ui, sans-serif',
+          fontSize: 13,
+          fontWeight: 500,
+          color: brand.inkSoft,
+          marginTop: 2,
+        }}>
+        Tap to change
+      </span>
+    </label>
   );
 }
 
