@@ -11,12 +11,13 @@
  *
  * The X goes back without saving anything.
  */
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useCameraPermissions } from 'expo-camera';
 import { Image } from 'expo-image';
 import { useRef, useState, type ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PageCamera, type PageCameraHandle } from '@/components/page-camera';
 import { PaperBackground } from '@/components/paper-background';
 import { Card } from '@/components/ui/card';
 import { CameraIcon } from '@/components/ui/icons';
@@ -118,7 +119,7 @@ function Body({ children }: { children: ReactNode }) {
 
 /** The live camera with the page guides and the shutter. */
 function Camera({ onTaken }: { onTaken: (uri: string) => void }) {
-  const cameraRef = useRef<CameraView>(null);
+  const cameraRef = useRef<PageCameraHandle>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -126,8 +127,8 @@ function Camera({ onTaken }: { onTaken: (uri: string) => void }) {
     if (!cameraRef.current || busy) return;
     setBusy(true);
     try {
-      const taken = await cameraRef.current.takePictureAsync({ quality: 0.7 });
-      if (taken?.uri) onTaken(taken.uri);
+      const taken = await cameraRef.current.takePhoto();
+      if (taken) onTaken(taken);
     } finally {
       setBusy(false);
     }
@@ -136,12 +137,7 @@ function Camera({ onTaken }: { onTaken: (uri: string) => void }) {
   return (
     <>
       <View style={styles.frame}>
-        <CameraView
-          ref={cameraRef}
-          style={styles.fill}
-          facing="back"
-          onCameraReady={() => setReady(true)}
-        />
+        <PageCamera ref={cameraRef} onReady={() => setReady(true)} />
         <PageGuides />
       </View>
       <BodyText style={styles.hint}>Fit your whole page inside the corners.</BodyText>
