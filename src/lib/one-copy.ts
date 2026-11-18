@@ -2,7 +2,7 @@
  * One copy of Margin at a time: website only (see one-copy.web.ts).
  * The phone apps can only be open once, so they always go ahead.
  */
-export type NotesAccess = 'checking' | 'ok' | 'elsewhere';
+export type NotesAccess = 'checking' | 'ok' | 'elsewhere' | 'blocked';
 
 export function useNotesAccess(): NotesAccess {
   return 'ok';

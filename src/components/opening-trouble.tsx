@@ -4,6 +4,9 @@
  * - "elsewhere": Margin is already open in another tab or window (or on
  *   the Home Screen), and only one copy can hold the notes at a time.
  *   "Use it here" takes them over (see lib/one-copy.web.ts).
+ * - "blocked": something else still holds the notes and won't let go
+ *   (a copy opened before Margin learned to hand over). Close it there,
+ *   then "Try again".
  * - "slow": opening has taken far too long. "Try again" starts over.
  *
  * Same look as the launch screen: the paper, the blue notebook, words
@@ -27,9 +30,15 @@ const WORDS = {
     button: 'Use it here',
     onPress: takeOverHere,
   },
+  blocked: {
+    headline: 'Margin is open in another tab.',
+    body: 'Close Margin in your other tabs and windows (or close your browser), then try again.',
+    button: 'Try again',
+    onPress: tryAgain,
+  },
   slow: {
     headline: 'This is taking a while.',
-    body: 'Margin is still opening. If nothing happens, try again.',
+    body: 'Margin is still opening. If it’s open in another tab, close it there, then try again.',
     button: 'Try again',
     onPress: tryAgain,
   },

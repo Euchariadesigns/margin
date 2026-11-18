@@ -17,11 +17,16 @@
  * If the old copy doesn't answer (a phone can freeze tabs in the
  * background), the new copy shows the quiet screen instead of hanging.
  *
+ * Copies opened before this existed don't know about the lock and never
+ * let go. So before opening, a quick check in the background tries the
+ * notes' files: if something still holds them, Margin says it's open in
+ * another tab ("blocked") instead of waiting forever.
+ *
  * Anything that still takes far too long shows "Try again" (useOpeningSlow).
  */
 import { useEffect, useState } from 'react';
 
-export type NotesAccess = 'checking' | 'ok' | 'elsewhere';
+export type NotesAccess = 'checking' | 'ok' | 'elsewhere' | 'blocked';
 
 const LOCK = 'margin-notes';
 const CHANNEL = 'margin-notes';
@@ -32,6 +37,10 @@ const STEPPED_ASIDE = 'margin-stepped-aside';
 const LET_GO_WAIT_MS = 6000;
 /** A moment for the old copy's database to close completely. */
 const SETTLE_MS = 300;
+/** How long to keep checking whether the notes' files are free. */
+const FREE_WAIT_MS = 3000;
+/** Where expo-sqlite keeps the notes' files (its "expo-sqlite" folder). */
+const NOTES_FOLDER = 'expo-sqlite';
 /** After this long without the notes open, offer "Try again". */
 const SLOW_MS = 20000;
 
@@ -108,14 +117,14 @@ async function takeNotes(): Promise<NotesAccess> {
 
   if (await getLock(locks, 0)) {
     holding = true;
-    return 'ok';
+    return (await notesFree()) ? 'ok' : 'blocked';
   }
   // Another copy has the notes: ask it to let go, and wait for them.
   channel.postMessage(LET_GO);
   if (await getLock(locks, LET_GO_WAIT_MS)) {
     holding = true;
     await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
-    return 'ok';
+    return (await notesFree()) ? 'ok' : 'blocked';
   }
   channel.close();
   return 'elsewhere';
@@ -141,6 +150,66 @@ function getLock(locks: LockManager, waitMs: number): Promise<boolean> {
         return new Promise<void>(() => {}); // never let go while open
       })
       .catch(() => resolve(false)); // gave up waiting
+  });
+}
+
+/**
+ * Whether the notes' files are free to open, checking for a few seconds
+ * (a copy that's just closing may need a moment). Only a background
+ * worker can try this; it opens one file for an instant and closes it,
+ * changing nothing. If it can't tell, it says free, as before.
+ */
+async function notesFree(): Promise<boolean> {
+  const until = Date.now() + FREE_WAIT_MS;
+  for (;;) {
+    if ((await checkNotesFiles()) !== 'busy') return true;
+    if (Date.now() > until) return false;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+}
+
+const CHECK_WORKER = `
+onmessage = async (event) => {
+  try {
+    const root = await navigator.storage.getDirectory();
+    const folder = await root.getDirectoryHandle(event.data, { create: false });
+    for await (const [, handle] of folder) {
+      if (handle.kind !== 'file') continue;
+      try {
+        const access = await handle.createSyncAccessHandle();
+        access.close();
+        postMessage('free');
+      } catch (error) {
+        postMessage(error && error.name === 'NoModificationAllowedError' ? 'busy' : 'unknown');
+      }
+      return;
+    }
+    postMessage('free');
+  } catch {
+    postMessage('unknown');
+  }
+};`;
+
+function checkNotesFiles(): Promise<'free' | 'busy' | 'unknown'> {
+  return new Promise((resolve) => {
+    let worker: Worker | undefined;
+    let url: string | undefined;
+    const finish = (answer: 'free' | 'busy' | 'unknown') => {
+      clearTimeout(timer);
+      worker?.terminate();
+      if (url) URL.revokeObjectURL(url);
+      resolve(answer);
+    };
+    const timer = setTimeout(() => finish('unknown'), 2000);
+    try {
+      url = URL.createObjectURL(new Blob([CHECK_WORKER], { type: 'text/javascript' }));
+      worker = new Worker(url);
+      worker.onmessage = (event) => finish(event.data);
+      worker.onerror = () => finish('unknown');
+      worker.postMessage(NOTES_FOLDER);
+    } catch {
+      finish('unknown');
+    }
   });
 }
 

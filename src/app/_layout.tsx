@@ -69,7 +69,7 @@ export default function RootLayout() {
   // Website: only one copy of Margin can hold the notes (lib/one-copy).
   const access = useNotesAccess();
   const slow = useOpeningSlow();
-  if (access === 'elsewhere') return <OpeningTrouble kind="elsewhere" />;
+  if (access === 'elsewhere' || access === 'blocked') return <OpeningTrouble kind={access} />;
   return (
     <View style={styles.fill}>
       {access === 'ok' && (
