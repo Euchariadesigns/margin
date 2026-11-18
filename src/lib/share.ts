@@ -12,16 +12,25 @@ const SHARE_MESSAGE =
 
 export async function shareMargin(): Promise<void> {
   try {
-    if (APP_SHARE_LINK && Platform.OS === 'ios') {
+    if (APP_SHARE_LINK && (Platform.OS === 'ios' || appleBrowser())) {
       // Sharing the link as a link (not just text) lets the iPhone's share
       // sheet show Margin's icon and name at the top, taken from the page.
       await Share.share({ message: SHARE_MESSAGE, url: APP_SHARE_LINK });
     } else {
-      // Android and the website: the link goes at the end of the message.
+      // Android (app and website): the link goes at the end of the message.
       const message = APP_SHARE_LINK ? `${SHARE_MESSAGE}\n${APP_SHARE_LINK}` : SHARE_MESSAGE;
       await Share.share({ message });
     }
   } catch {
     // They closed the share sheet or sharing isn't available: nothing to do.
   }
+}
+
+/** The website, opened on an iPhone or iPad. */
+function appleBrowser(): boolean {
+  if (Platform.OS !== 'web' || typeof navigator === 'undefined') return false;
+  return (
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1)
+  );
 }
