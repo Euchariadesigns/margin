@@ -16,6 +16,10 @@
  * it fades to reveal the intro. On the website, browsers block sound until
  * a tap, so a first visit waits on "Tap to open" before the notebook
  * builds and the sounds play.
+ *
+ * Website, first visit on an iPhone in a browser tab (or inside an app
+ * like Instagram): "Put Margin on your Home Screen" comes first, since the
+ * Home Screen Margin is the one with reminders and its own notes.
  */
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
@@ -25,9 +29,11 @@ import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, useColorScheme, View } from 'react-native';
 import Animated, { Easing, FadeOut } from 'react-native-reanimated';
 
+import { AddToHomeScreen } from '@/components/add-to-home-screen';
 import { FirstOpenSounds } from '@/components/first-open-sounds';
 import { LAUNCH_ANIMATION_MS, LaunchScreen } from '@/components/launch-screen';
 import { DATABASE_NAME, migrateDatabase } from '@/data/database';
+import { installHint, skipInstallHint } from '@/lib/install-hint';
 import { setUpNotifications } from '@/lib/notifications';
 import { prepareTimeUpSound } from '@/lib/time-up-sound';
 import { useNotificationNavigation } from '@/lib/use-notification-navigation';
@@ -61,12 +67,16 @@ export default function RootLayout() {
 function AppStack() {
   const { introSeen } = useIntroGate();
   const [fontsLoaded, fontError] = useFonts(fontsToLoad);
+  // Website, first visit: suggest the Home Screen first (see the top).
+  const [hint, setHint] = useState(installHint);
+  const showHint = hint !== null && introSeen === false && (fontsLoaded || fontError !== null);
   // If a font fails to load, carry on with the phone's default font.
   // Website, first visit: wait for "Tap to open" (see the note at the top).
   const [tapped, setTapped] = useState(false);
   const waitForTap = Platform.OS === 'web' && introSeen === false && !tapped;
+  const holdForHint = hint !== null && introSeen === false;
   // The launch build (and its timers) runs once we know it won't wait.
-  const playing = Platform.OS !== 'web' || (introSeen !== null && !waitForTap);
+  const playing = Platform.OS !== 'web' || (introSeen !== null && !waitForTap && !holdForHint);
 
   const [minPassed, setMinPassed] = useState(false);
   const [firstOpenMinPassed, setFirstOpenMinPassed] = useState(false);
@@ -92,6 +102,18 @@ function AppStack() {
   function openFromTap() {
     startOpeningSounds(); // inside the tap, so the browser allows it
     setTapped(true);
+  }
+
+  if (showHint) {
+    return (
+      <AddToHomeScreen
+        hint={hint}
+        onContinue={() => {
+          skipInstallHint();
+          setHint(null);
+        }}
+      />
+    );
   }
 
   return (
