@@ -68,7 +68,7 @@ export function TimePill(props: Props & { onPress: () => void; open?: boolean })
       style={{
         fontSize: 15,
         lineHeight: '20px',
-        background: '#F2F2F2',
+        background: brand.fill,
         borderRadius: 999,
         padding: '6px 12px',
       }}

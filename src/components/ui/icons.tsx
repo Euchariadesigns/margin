@@ -66,7 +66,7 @@ export function BellIcon() {
 
 /** Share Margin. */
 export function ShareIcon() {
-  return <SystemIcon name={{ ios: 'square.and.arrow.up', android: 'ios_share' }} />;
+  return <SystemIcon name={{ ios: 'square.and.arrow.up', android: 'ios_share' }} size={22} />;
 }
 
 /** The small arrow at the end of a tappable row. */

@@ -2,8 +2,10 @@
  * The welcome intro, shown only the first time Margin is opened
  * (Figma: "intro page", frames 406:4235 and 596:7662).
  *
- * - The founder's note sits in a white card that fills the space between
- *   the title and the button. The note scrolls inside the card.
+ * - The founder's note sits in a white card under the title, with the
+ *   button right below it. The card is as tall as the note; on smaller
+ *   phones, where the note doesn't fit, the card fills the space and the
+ *   note scrolls inside it.
  * - The page arrives gently: it fades in and drifts up a few points on a
  *   calm spring as the launch screen fades away.
  * - Reading animation: the note starts all grey, then turns dark from the
@@ -107,6 +109,7 @@ export default function IntroScreen() {
           <View style={styles.cardInside}>
             <Animated.ScrollView
               ref={scrollRef}
+              style={styles.scroll}
               contentContainerStyle={styles.scrollContent}
               showsVerticalScrollIndicator={false}
               onLayout={onViewLayout}
@@ -319,9 +322,10 @@ const styles = StyleSheet.create({
     color: brand.ink,
     textAlign: 'center',
   },
-  // Fills the space between the title and the button, like the Figma frame.
-  card: { flex: 1, padding: 0, marginTop: 24, marginHorizontal: CARD_SIDE_MARGIN },
-  cardInside: { flex: 1, borderRadius: layout.cardRadius, overflow: 'hidden' },
+  // As tall as the note, but never taller than the space above the button.
+  card: { flexShrink: 1, padding: 0, marginTop: 24, marginHorizontal: CARD_SIDE_MARGIN },
+  cardInside: { flexShrink: 1, borderRadius: layout.cardRadius, overflow: 'hidden' },
+  scroll: { flexGrow: 0 },
   scrollContent: { padding: layout.cardPadding, paddingBottom: EDGE_FADE, gap: 20 },
   // A blank line between paragraphs.
   paragraphs: { gap: LINE_HEIGHT },

@@ -1,6 +1,7 @@
 /**
- * An on/off switch: React Native's own, for Android and the web.
- * (iPhone uses Apple's SwiftUI switch, in toggle.ios.tsx.)
+ * An on/off switch: React Native's own, for Android.
+ * (iPhone uses Apple's SwiftUI switch, toggle.ios.tsx; the website its
+ * own, toggle.web.tsx.)
  */
 import { Switch } from 'react-native';
 

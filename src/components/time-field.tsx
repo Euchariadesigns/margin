@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   },
   // Snug around the time, the same size of type as the row's label.
   pill: {
-    backgroundColor: '#F2F2F2',
+    backgroundColor: brand.fill,
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 6,
