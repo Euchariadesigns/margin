@@ -17,8 +17,8 @@
  */
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useRef, type ComponentRef } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, type ComponentRef } from 'react';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
 
 import { BlankPage } from '@/components/blank-page';
 import { NotePicture } from '@/components/note-visuals';
@@ -31,6 +31,7 @@ import { RoundButton } from '@/components/ui/round-button';
 import { TopBar } from '@/components/ui/top-bar';
 import { BodyText, Headline, QuestionText } from '@/components/ui/text';
 import { DEV_THINKING_MINUTES } from '@/config';
+import { sayHello } from '@/lib/hello';
 import { useGuideTarget } from '@/logic/guide-targets';
 import { rememberQuestionPosition } from '@/logic/question-handoff';
 import { usePractice } from '@/logic/use-practice';
@@ -45,6 +46,18 @@ export default function PracticeScreen() {
   const questionRef = useRef<ComponentRef<typeof View>>(null);
   const questionY = useRef<number | null>(null);
   const settingsTarget = useGuideTarget('settings');
+
+  // Anonymous count (website only): opened today, and finished or not.
+  const finishedToday = today?.kind === 'doneForToday';
+  useEffect(() => {
+    if (loading) return;
+    sayHello(finishedToday);
+    // Also when they come back to Margin (it may have stayed open overnight).
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'active') sayHello(finishedToday);
+    });
+    return () => listener.remove();
+  }, [loading, finishedToday]);
 
   // Note where the question is on screen, for the glide into the session.
   function measureQuestion() {

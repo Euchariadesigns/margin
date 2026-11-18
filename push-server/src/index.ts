@@ -17,6 +17,11 @@
  * times. No notes, no names, no email. Each wake-up carries one word,
  * "thinking" or "daily", locked with the browser's own key (the standard
  * web push encryption) so only that browser can read it.
+ *
+ * It also keeps anonymous counts (POST /hello): each time Margin opens,
+ * a random number made up on the phone, whether it was opened from the
+ * Home Screen, and whether that day was finished. The numbers are on a
+ * private page: GET /stats?key=… (the key is the STATS_KEY secret).
  */
 
 export interface Env {
@@ -27,6 +32,8 @@ export interface Env {
   VAPID_PRIVATE_KEY: string;
   /** Who's sending, for the push services (a link). */
   CONTACT: string;
+  /** Opens the private numbers page. A secret: never in the code. */
+  STATS_KEY: string;
 }
 
 const MINUTE = 60_000;
@@ -51,7 +58,7 @@ const PUSH_SERVICES = [
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
   'Access-Control-Max-Age': '86400',
 };
@@ -59,9 +66,12 @@ const CORS = {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    const { pathname } = url;
     if (request.method === 'POST' && pathname === '/reminders') return planReminders(request, env);
     if (request.method === 'POST' && pathname === '/alert') return planThinkingAlert(request, env);
+    if (request.method === 'POST' && pathname === '/hello') return countOpen(request, env);
+    if (request.method === 'GET' && pathname === '/stats') return showStats(url, env);
     return reply(404, 'Not found');
   },
 
@@ -155,6 +165,95 @@ async function planThinkingAlert(request: Request, env: Env): Promise<Response> 
         ]),
   ]);
   return reply(200, 'OK');
+}
+
+/** POST /hello {id, day, home, done} — Margin was opened (anonymous). */
+async function countOpen(request: Request, env: Env): Promise<Response> {
+  let input: unknown;
+  try {
+    input = await request.json();
+  } catch {
+    return reply(400, 'Expected JSON');
+  }
+  const { id, day, home, done } = (input ?? {}) as Record<string, unknown>;
+  if (
+    typeof id !== 'string' ||
+    !/^[A-Za-z0-9-]{16,40}$/.test(id) ||
+    typeof day !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+    Math.abs(Date.parse(day) - Date.now()) > 2 * DAY ||
+    typeof home !== 'boolean' ||
+    typeof done !== 'boolean'
+  ) {
+    return reply(400, 'Expected {id, day, home, done}');
+  }
+  // Once from the Home Screen or finished, the day stays that way.
+  await env.DB.prepare(
+    `INSERT INTO opens (id, day, home, done) VALUES (?, ?, ?, ?)
+     ON CONFLICT (id, day) DO UPDATE SET
+       home = MAX(home, excluded.home), done = MAX(done, excluded.done)`,
+  )
+    .bind(id, day, home ? 1 : 0, done ? 1 : 0)
+    .run();
+  return reply(200, 'OK');
+}
+
+/** GET /stats?key=… — the private numbers page. */
+async function showStats(url: URL, env: Env): Promise<Response> {
+  const key = url.searchParams.get('key') ?? '';
+  if (!env.STATS_KEY || !(await sameText(key, env.STATS_KEY))) return reply(404, 'Not found');
+
+  const today = new Date().toISOString().slice(0, 10);
+  const since = (days: number) => new Date(Date.now() - (days - 1) * DAY).toISOString().slice(0, 10);
+  const periods = [
+    { label: 'Today', from: today },
+    { label: 'Last 7 days', from: since(7) },
+    { label: 'Last 30 days', from: since(30) },
+    { label: 'All time', from: '2000-01-01' },
+  ];
+  const rows = await env.DB.batch(
+    periods.map(({ from }) =>
+      env.DB.prepare(
+        `SELECT COUNT(*) AS people,
+                COALESCE(SUM(home), 0) AS home,
+                COALESCE(SUM(done), 0) AS done
+         FROM (SELECT id, MAX(home) AS home, MAX(done) AS done
+               FROM opens WHERE day >= ? GROUP BY id)`,
+      ).bind(from),
+    ),
+  );
+  const cells = periods
+    .map(({ label }, i) => {
+      const r = (rows[i].results[0] ?? {}) as { people?: number; home?: number; done?: number };
+      return `<tr><th>${label}</th><td>${r.people ?? 0}</td><td>${r.home ?? 0}</td><td>${r.done ?? 0}</td></tr>`;
+    })
+    .join('');
+  const page = `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Margin in numbers</title><style>
+body{font:16px/1.4 -apple-system,system-ui,sans-serif;background:#FBFBFB;color:#1a1a1a;margin:0;padding:32px 16px}
+main{max-width:560px;margin:0 auto}h1{font-size:24px;margin:0 0 4px}p{color:#6b6b6b;margin:0 0 24px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.06)}
+th,td{padding:14px 12px;text-align:right;border-bottom:1px solid #eee}tr:last-child th,tr:last-child td{border-bottom:0}
+th:first-child{text-align:left}thead th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#6b6b6b;font-weight:600}
+td{font-size:20px;font-variant-numeric:tabular-nums}small{display:block;margin-top:16px;color:#6b6b6b}
+</style></head><body><main><h1>Margin in numbers</h1>
+<p>Phones that opened Margin. Anonymous: no names, no notes.</p>
+<table><thead><tr><th></th><th>Opened</th><th>Home Screen</th><th>Finished a day</th></tr></thead>
+<tbody>${cells}</tbody></table>
+<small>Website only. Days follow UTC here; each phone counts its own date. Start over counts as a new phone.</small>
+</main></body></html>`;
+  return new Response(page, {
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
+}
+
+/** Compares two texts without giving away how much of them matched. */
+async function sameText(a: string, b: string): Promise<boolean> {
+  const [x, y] = await Promise.all(
+    [a, b].map(async (value) => new Uint8Array(await crypto.subtle.digest('SHA-256', text(value)))),
+  );
+  return x.every((byte, i) => byte === y[i]);
 }
 
 export async function sendDueReminders(env: Env, now: number): Promise<number> {

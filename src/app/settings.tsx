@@ -151,7 +151,7 @@ export default function SettingsScreen() {
           <View style={styles.spacer} />
           <Pressable onLongPress={offerStartOver} delayLongPress={1500} accessible={false}>
             <Text style={styles.promise} selectable={false}>
-              Your notes stay on this phone. Nothing is uploaded.
+              Your notes stay on this phone. They’re never uploaded.
             </Text>
           </Pressable>
         </View>
