@@ -40,7 +40,7 @@ import { OpeningTrouble } from '@/components/opening-trouble';
 import { ReminderOffer } from '@/components/reminder-offer';
 import { LAUNCH_ANIMATION_MS, LaunchScreen } from '@/components/launch-screen';
 import { DATABASE_NAME, migrateDatabase } from '@/data/database';
-import { justCarriedIn, takeCarriedProgress } from '@/lib/carry';
+import { justCarriedIn, takeCarriedProgress, useProgressInAddress } from '@/lib/carry';
 import { REMINDERS_AVAILABLE, setUpNotifications } from '@/lib/notifications';
 import {
   notesOpened,
@@ -117,6 +117,8 @@ function AppStack() {
   }, [playing]);
   const shownLongEnough = introSeen === false ? firstOpenMinPassed : minPassed;
   const ready = shownLongEnough && introSeen !== null && (fontsLoaded || fontError !== null);
+  // Website, iPhone browser tab: keep their progress in the address (lib/carry).
+  useProgressInAddress(ready && introSeen === true);
 
   // Website: load the opening sounds early; play the tear as the intro appears.
   useEffect(() => {

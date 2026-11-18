@@ -5,10 +5,12 @@
  * reminder. But it keeps its own notes, separate from Safari's. So:
  *
  * 1. After a finished day in a browser tab, Margin suggests the Home
- *    Screen (components/home-screen-offer). While that's showing, the
- *    page's address carries their progress: which days are done, and
- *    whether they've seen the intro and the guide. No photos (too big,
- *    so today's photo stays in the browser), no reminder time.
+ *    Screen (components/home-screen-offer). From then on, on an iPhone in
+ *    a browser tab, the page's address carries their progress on Practice,
+ *    Notes and Settings (not just on the suggestion, since people often
+ *    tap "Not now" and add it later): which days are done, and whether
+ *    they've seen the intro and the guide. No photos (too big, so photos
+ *    stay in the browser), no reminder time.
  * 2. "Add to Home Screen" keeps that address (the manifest has no
  *    start_url on purpose, so the phone keeps the current page's).
  * 3. The first time Margin opens from the Home Screen, it reads that
@@ -18,7 +20,9 @@
  * The progress is only in the address on the phone itself; nothing is
  * sent anywhere.
  */
-import type { SQLiteDatabase } from 'expo-sqlite';
+import { usePathname } from 'expo-router';
+import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
+import { useEffect } from 'react';
 
 import type { ReminderTime } from '@/data/settings';
 
@@ -65,8 +69,33 @@ type Carried = {
   g: boolean;
 };
 
+/** Screens where the address can carry their progress (opening on any of them is fine). */
+const CARRY_ON = ['/', '/notes', '/settings'];
+
+/**
+ * On an iPhone in a browser tab, once they've finished a day: keeps their
+ * progress in the address on Practice, Notes and Settings, so "Add to
+ * Home Screen" from any of them brings it along.
+ */
+export function useProgressInAddress(active: boolean): void {
+  const db = useSQLiteContext();
+  const pathname = usePathname();
+  useEffect(() => {
+    if (!active || !CARRY_ON.includes(pathname)) return;
+    // An iPhone browser tab, or an app's own browser (then "Open in browser" brings it along too).
+    if (!homeScreenOffer()) return;
+    // After the app has written the new screen's address, not before.
+    const timer = setTimeout(() => prepareCarry(db, pathname, true), 600);
+    return () => clearTimeout(timer);
+  }, [active, pathname, db]);
+}
+
 /** Puts their progress in the page's address, for "Add to Home Screen". */
-export async function prepareCarry(db: SQLiteDatabase): Promise<void> {
+export async function prepareCarry(
+  db: SQLiteDatabase,
+  path = '/',
+  onlyIfStillThere = false,
+): Promise<void> {
   try {
     const sessions = await db.getAllAsync<{
       prompt_id: string;
@@ -77,6 +106,7 @@ export async function prepareCarry(db: SQLiteDatabase): Promise<void> {
     }>(
       'SELECT prompt_id, prompt_text, thinking_minutes, day, completed_at FROM sessions ORDER BY completed_at',
     );
+    if (sessions.length === 0) return; // nothing to carry yet
     const guide = await db.getFirstAsync<{ value: string }>(
       "SELECT value FROM settings WHERE key = 'guide_seen'",
     );
@@ -84,7 +114,9 @@ export async function prepareCarry(db: SQLiteDatabase): Promise<void> {
       s: sessions.map((s) => [s.prompt_id, s.prompt_text, s.thinking_minutes, s.day, s.completed_at]),
       g: guide?.value === '1',
     };
-    window.history.replaceState(window.history.state, '', `/?${PARAM}=${encode(carried)}`);
+    // Only if they're still on that screen (this took a moment).
+    if (onlyIfStillThere && window.location.pathname !== path) return;
+    window.history.replaceState(window.history.state, '', `${path}?${PARAM}=${encode(carried)}`);
   } catch {
     // Can't carry: the Home Screen Margin starts from the beginning.
   }
