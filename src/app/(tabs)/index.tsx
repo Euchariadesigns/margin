@@ -4,9 +4,8 @@
  * - "Close today's gap" at the top: the reason Margin exists, every day.
  *   The gear on the right opens Settings.
  * - The question, big, in the serif.
- * - What Margin is for and how it works, in a card: only on the first
- *   few days (for people who skipped the intro), after that people know
- *   and it would just be noise.
+ * - What Margin is for and how it works, in a card, every day (so
+ *   people who skipped the intro still know what it's for).
  * - "Start · 1 min" opens the session (the time is chosen in Settings).
  *   The question glides into it.
  *
@@ -40,8 +39,6 @@ import { formatReminderTime } from '@/logic/reminders';
 import { usePractice } from '@/logic/use-practice';
 import { layout } from '@/theme/tokens';
 
-/** The how-it-works card shows on Day 1 to this day, then goes away. */
-const SHOW_HOW_IT_WORKS_UNTIL_DAY = 3;
 
 export default function PracticeScreen() {
   const tabBarRoom = useTabBarRoom();
@@ -100,15 +97,13 @@ export default function PracticeScreen() {
         <View ref={questionRef} onLayout={measureQuestion}>
           <QuestionText>{today.prompt.text}</QuestionText>
         </View>
-        {today.dayNumber <= SHOW_HOW_IT_WORKS_UNTIL_DAY && (
-          <Card>
-            <BodyText>
-              Margin helps you get back the habit of thinking things through. Take{' '}
-              {minutesText(minutes)} to think, then write your answer in your notebook and take a
-              photo. That’s it for today.
-            </BodyText>
-          </Card>
-        )}
+        <Card>
+          <BodyText>
+            Margin helps you get back the habit of thinking things through. Take{' '}
+            {minutesText(minutes)} to think, then write your answer in your notebook and take a
+            photo. That’s it for today.
+          </BodyText>
+        </Card>
         <View style={styles.buttonGap}>
           <PillButton label={`Start · ${minutes} min`} icon={<ClockIcon />} onPress={start} />
         </View>
