@@ -4,12 +4,14 @@
  * - Reminder: a daily reminder on or off, and its time.
  * - Share Margin: invite a friend (only an invitation, never their notes).
  * - A quiet promise at the bottom: notes never leave the phone.
+ *   Pressing and holding it offers "Start over" (for testing the
+ *   first-time experience; see logic/start-over).
  */
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -27,7 +29,9 @@ import {
   requestReminderPermission,
 } from '@/lib/notifications';
 import { shareMargin } from '@/lib/share';
+import { useIntroGate } from '@/logic/intro-gate';
 import { syncReminders } from '@/logic/reminders';
+import { startOver } from '@/logic/start-over';
 import { rounded } from '@/theme/fonts';
 import { brand, layout } from '@/theme/tokens';
 
@@ -39,6 +43,27 @@ export default function SettingsScreen() {
   const [loaded, setLoaded] = useState(false);
   const [time, setTime] = useState<ReminderTime | null>(null);
   const [choosingTime, setChoosingTime] = useState(false);
+  const { replayIntro } = useIntroGate();
+
+  /** Hidden: everything deleted, Margin opens like the very first time. */
+  function offerStartOver() {
+    const question = 'Start over?';
+    const detail =
+      'This deletes your notes and settings on this phone, and opens Margin like the very first time.';
+    const go = async () => {
+      await startOver(db);
+      if (Platform.OS === 'web') window.location.replace('/');
+      else await replayIntro();
+    };
+    if (Platform.OS === 'web') {
+      if (window.confirm(`${question}\n\n${detail}`)) go();
+      return;
+    }
+    Alert.alert(question, detail, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Start over', style: 'destructive', onPress: go },
+    ]);
+  }
 
   useEffect(() => {
     getReminderTime(db).then((saved) => {
@@ -75,7 +100,7 @@ export default function SettingsScreen() {
           )}
           {REMINDERS_AVAILABLE && (
             <Group label="Reminder" note="No reminder on days you’ve already practised.">
-              <Card style={styles.card}>
+              <Card style={[styles.card, styles.roomyCard]}>
                 <Row label="Daily reminder">
                   <Toggle
                     value={time !== null}
@@ -124,7 +149,11 @@ export default function SettingsScreen() {
           </Group>
 
           <View style={styles.spacer} />
-          <Text style={styles.promise}>Your notes stay on this phone. Nothing is uploaded.</Text>
+          <Pressable onLongPress={offerStartOver} delayLongPress={1500} accessible={false}>
+            <Text style={styles.promise} selectable={false}>
+              Your notes stay on this phone. Nothing is uploaded.
+            </Text>
+          </Pressable>
         </View>
       )}
     </PaperBackground>
@@ -169,8 +198,10 @@ const styles = StyleSheet.create({
     color: brand.inkSoft,
     paddingHorizontal: 16,
   },
-  card: { paddingVertical: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 },
+  card: { paddingVertical: 0 },
+  // The reminder card: a little more room above and below.
+  roomyCard: { paddingVertical: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54 },
   rowLabel: { ...rounded('medium'), fontSize: 15, color: brand.ink, flex: 1 },
   hint: { paddingVertical: 14, lineHeight: 21 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: brand.hairline },
