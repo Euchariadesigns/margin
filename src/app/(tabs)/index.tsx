@@ -4,8 +4,9 @@
  * - "Close today's gap" at the top: the reason Margin exists, every day.
  *   The gear on the right opens Settings.
  * - The question, big, in the serif.
- * - How it works, in a card: only on the first few days, after that
- *   people know and it would just be noise.
+ * - What Margin is for and how it works, in a card: only on the first
+ *   few days (for people who skipped the intro), after that people know
+ *   and it would just be noise.
  * - "Start · 1 min" opens the session (the time is chosen in Settings).
  *   The question glides into it.
  *
@@ -102,8 +103,9 @@ export default function PracticeScreen() {
         {today.dayNumber <= SHOW_HOW_IT_WORKS_UNTIL_DAY && (
           <Card>
             <BodyText>
-              Take {minutesText(minutes)} to think. Then write your answer in your notebook and take
-              a photo. That’s it for today.
+              Margin helps you get back the habit of thinking things through. Take{' '}
+              {minutesText(minutes)} to think, then write your answer in your notebook and take a
+              photo. That’s it for today.
             </BodyText>
           </Card>
         )}
