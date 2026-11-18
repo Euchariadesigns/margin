@@ -13,7 +13,7 @@
  * Tapping a note opens it full screen. Before the first note: the empty
  * Notes screen.
  */
-import { router, useFocusEffect, useIsFocused } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useRef, useState, type ComponentRef, type ReactNode } from 'react';
@@ -33,7 +33,6 @@ import {
 } from 'react-native';
 
 import { EmptyNotes } from '@/components/empty-notes';
-import { FirstTimeGuide } from '@/components/first-time-guide';
 import { longDate, NotePicture, shortDate } from '@/components/note-visuals';
 import { PaperBackground } from '@/components/paper-background';
 import { useTabBarRoom } from '@/components/tab-bar';
@@ -59,7 +58,6 @@ export default function NotesScreen() {
   const [notes, setNotes] = useState<SavedSession[] | null>(null);
   const [view, setView] = useState<Layout>('focus');
   const layoutTarget = useGuideTarget('layout');
-  const focused = useIsFocused();
 
   const reload = useCallback(() => {
     listSessions(db).then((newestFirst) => setNotes([...newestFirst].reverse()));
@@ -74,9 +72,6 @@ export default function NotesScreen() {
     reload();
   }
 
-  if (notes === null) return <PaperBackground />;
-  if (notes.length === 0) return <EmptyNotes onFillWithSamples={fillWithSamples} />;
-
   const switchButton = (
     // The first-time guide points at this switch.
     <View {...layoutTarget} collapsable={false}>
@@ -88,6 +83,13 @@ export default function NotesScreen() {
     </View>
   );
 
+  if (notes === null) return <PaperBackground />;
+  // The switch shows even before the first note: the guide points at it,
+  // and the chosen view is ready when the notes come.
+  if (notes.length === 0) {
+    return <EmptyNotes switchButton={switchButton} onFillWithSamples={fillWithSamples} />;
+  }
+
   return (
     <PaperBackground>
       <StatusBar style="dark" />
@@ -96,8 +98,6 @@ export default function NotesScreen() {
       ) : (
         <GridView notes={notes} switchButton={switchButton} />
       )}
-      {/* The first time there are notes: what the switch does. */}
-      <FirstTimeGuide name="notes" ready={focused} />
     </PaperBackground>
   );
 }

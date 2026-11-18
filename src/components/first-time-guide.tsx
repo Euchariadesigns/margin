@@ -1,18 +1,21 @@
 /**
- * The first-time guides: short tours of where things are, each shown
- * once, then never again.
+ * The first-time guide: right after the intro, a short tour of where
+ * things are. Shown once, then never again.
  *
- * - Practice, right after the intro:
- *   1. The Notes tab: where their notes are kept.
- *   2. The settings gear: where they set a daily reminder.
- * - Notes, the first time it has notes: the switch between one note at a
- *   time and the grid.
+ * 1. The Notes tab: where their notes are kept.
+ * 2. On Notes, the switch between one note at a time and all of them
+ *    (the guide takes them to Notes to show it).
+ * 3. Back on Practice, the settings gear: where they set a daily reminder.
+ *
+ * It lives in the tabs layout, so it stays open while it moves between
+ * the two tabs.
  *
  * The screen dims, and a soft round window lights up the one thing being
  * shown, with a white card beside it (the same card as everywhere else),
  * a small pointer towards it, and "Next" / "Got it". The window glides
  * from one place to the next. Tapping anywhere also moves on.
  */
+import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import {
@@ -32,7 +35,8 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { BodyText } from '@/components/ui/text';
-import { hasSeenGuide, markGuideSeen, type GuideName } from '@/data/settings';
+import { getActiveSession } from '@/data/active-session';
+import { hasSeenGuide, markGuideSeen } from '@/data/settings';
 import {
   measureGuideTargets,
   useGuideRects,
@@ -48,33 +52,44 @@ import { brand, layout } from '@/theme/tokens';
  */
 const DEV_ALWAYS_SHOW_GUIDE = false;
 
-/** `padding`: room between the lit-up thing and the edge of its window. */
-type Step = { target: GuideTarget; padding: number; title: string; body: string };
+/**
+ * - `screen`: the tab the step is shown on.
+ * - `padding`: room between the lit-up thing and the edge of its window.
+ */
+type Step = {
+  screen: '/' | '/notes';
+  target: GuideTarget;
+  padding: number;
+  title: string;
+  body: string;
+};
 
-const GUIDES: Record<GuideName, Step[]> = {
-  practice: [
+const STEPS: Step[] = [
   {
+    screen: '/',
     target: 'notes',
     padding: 4, // exactly the tab bar's height
     title: 'Your notes',
     body: 'Every page you photograph is kept here, on your phone. Only you can see them.',
   },
   {
+    screen: '/notes',
+    target: 'layout',
+    padding: 6,
+    title: 'Two ways to look back',
+    body: 'Tap here to switch between one note at a time and all your notes at once.',
+  },
+  {
+    screen: '/',
     target: 'settings',
     padding: 6,
     title: 'A daily reminder',
     body: 'Pick a time here, and Margin will remind you when it’s time to think.',
   },
-  ],
-  notes: [
-    {
-      target: 'layout',
-      padding: 6,
-      title: 'Two ways to look back',
-      body: 'Tap here to switch between one note at a time and all your notes at once.',
-    },
-  ],
-};
+];
+
+/** How long a switch of tab takes to settle before measuring. */
+const SETTLE = 350;
 
 /** The dim area is drawn as one huge border around the window. */
 const DIM_EDGE = 2000;
@@ -84,21 +99,20 @@ const CARD_MAX_WIDTH = 340;
 const MOVE = { duration: 350 };
 
 /**
- * Shows a guide once, the first time its screen is ready.
- * `ready`: the screen has loaded, is in front, and isn't in the middle of
- * something.
+ * Shows the guide once, on Practice, the first time the tabs open (not
+ * in the middle of a session).
  */
-export function FirstTimeGuide({ name, ready }: { name: GuideName; ready: boolean }) {
+export function FirstTimeGuide() {
   const db = useSQLiteContext();
   const [step, setStep] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!ready) return;
     let cancelled = false;
     // Wait for the screen to settle after the intro, then measure.
     const timer = setTimeout(async () => {
-      const seen = await hasSeenGuide(db, name);
+      const seen = await hasSeenGuide(db);
       if (cancelled || (seen && !(__DEV__ && DEV_ALWAYS_SHOW_GUIDE))) return;
+      if (await getActiveSession(db)) return;
       measureGuideTargets();
       setStep(0);
     }, 700);
@@ -106,24 +120,27 @@ export function FirstTimeGuide({ name, ready }: { name: GuideName; ready: boolea
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [ready, db, name]);
+  }, [db]);
 
-  const steps = GUIDES[name];
-  if (step === null || !ready) return null;
+  if (step === null) return null;
 
   function next() {
     if (step === null) return;
-    if (step < steps.length - 1) {
-      setStep(step + 1);
+    if (step < STEPS.length - 1) {
+      const to = step + 1;
+      // Take them to the tab this step is on, then light it up there.
+      if (STEPS[to].screen !== STEPS[step].screen) router.navigate(STEPS[to].screen);
+      setStep(to);
+      setTimeout(measureGuideTargets, SETTLE);
     } else {
       setStep(null);
-      markGuideSeen(db, name).catch(() => {});
+      markGuideSeen(db).catch(() => {});
     }
   }
 
   return (
     <Modal transparent visible animationType="fade" statusBarTranslucent onRequestClose={next}>
-      <GuideStep steps={steps} step={step} onNext={next} />
+      <GuideStep steps={STEPS} step={step} onNext={next} />
     </Modal>
   );
 }

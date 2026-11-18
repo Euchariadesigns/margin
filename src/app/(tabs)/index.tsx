@@ -8,20 +8,19 @@
  *   people know and it would just be noise.
  * - "Start · 10 min" opens the session. The question glides into it.
  *
- * The very first time, a short guide shows where Notes and the reminder
- * setting are (components/first-time-guide).
+ * The very first time, a short guide shows where things are (it lives in
+ * the tabs layout: components/first-time-guide).
  *
  * Also shows: a session already in progress ("Continue"), "Gap closed."
  * once today's note is saved (with a peek at it), and the rare "More
  * soon." when every question has been answered.
  */
-import { router, useIsFocused } from 'expo-router';
+import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useRef, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { BlankPage } from '@/components/blank-page';
-import { FirstTimeGuide } from '@/components/first-time-guide';
 import { NotePicture } from '@/components/note-visuals';
 import { PaperBackground } from '@/components/paper-background';
 import { useTabBarRoom } from '@/components/tab-bar';
@@ -46,7 +45,6 @@ export default function PracticeScreen() {
   const questionRef = useRef<ComponentRef<typeof View>>(null);
   const questionY = useRef<number | null>(null);
   const settingsTarget = useGuideTarget('settings');
-  const focused = useIsFocused();
 
   // Note where the question is on screen, for the glide into the session.
   function measureQuestion() {
@@ -159,8 +157,6 @@ export default function PracticeScreen() {
         <View style={styles.group}>{content}</View>
         <View style={styles.spacerBelow} />
       </View>
-      {/* The first time only: where the notes and the reminder are. */}
-      <FirstTimeGuide name="practice" ready={!loading && !active && focused} />
     </PaperBackground>
   );
 }

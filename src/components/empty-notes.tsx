@@ -1,9 +1,11 @@
 /**
  * Notes before the first note is saved: a blank page from Margin's blue
  * notebook, a line telling them how to get their first note, and a button
- * to today's question.
+ * to today's question. The layout switch is already in the top corner, so
+ * the first-time guide can show it.
  */
 import { router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { BlankPage } from '@/components/blank-page';
@@ -14,11 +16,17 @@ import { TopBar } from '@/components/ui/top-bar';
 import { BodyText } from '@/components/ui/text';
 import { layout } from '@/theme/tokens';
 
-export function EmptyNotes({ onFillWithSamples }: { onFillWithSamples?: () => void }) {
+export function EmptyNotes({
+  switchButton,
+  onFillWithSamples,
+}: {
+  switchButton?: ReactNode;
+  onFillWithSamples?: () => void;
+}) {
   const tabBarRoom = useTabBarRoom();
   return (
     <PaperBackground>
-      <TopBar title="Notes" />
+      <TopBar title="Notes" right={switchButton} />
       <View style={[styles.screen, { paddingBottom: tabBarRoom }]}>
         <View style={styles.spacer} />
         <View style={styles.group}>

@@ -1,5 +1,5 @@
 /**
- * Where things are on screen, for the first-time guides: they need to
+ * Where things are on screen, for the first-time guide: it needs to
  * know where the Notes tab, the settings gear and the layout switch are,
  * so they can light them up. Each one reports its place with useGuideTarget().
  */
