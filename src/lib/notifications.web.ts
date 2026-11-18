@@ -9,8 +9,9 @@
  *   the service. At each time, the service wakes the browser, and
  *   public/sw.js shows "Today's question is ready".
  * - "Now, write.": when thinking starts, the app sends the moment it ends.
- *   It also leaves that moment where sw.js can read it, so sw.js knows
- *   this wake-up is the "Now, write." one.
+ *   The wake-up says which one it is ("thinking" or "daily"), locked so
+ *   only this browser can read it. The app also leaves the end time where
+ *   sw.js can read it, as a fallback.
  *
  * On iPhone, this only works once Margin is added to the Home Screen and
  * opened from there (Apple's rule). In a Safari tab there's no reminder;
@@ -117,7 +118,7 @@ async function sendPlan(times: number[]): Promise<void> {
     if (!subscription) return; // never allowed: nothing planned, nothing to cancel
     // No reminders without permission (e.g. turned off in Settings).
     const plan = Notification.permission === 'granted' ? times : [];
-    const body = JSON.stringify({ endpoint: subscription.endpoint, times: plan });
+    const body = JSON.stringify({ ...address(subscription), times: plan });
     if (body === lastSent) return;
     const response = await fetch(`${PUSH_SERVER_URL}/reminders`, {
       method: 'POST',
@@ -166,11 +167,21 @@ async function sendAlert(at: number | null): Promise<void> {
     await fetch(`${PUSH_SERVER_URL}/alert`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ endpoint: subscription.endpoint, at }),
+      body: JSON.stringify({ ...address(subscription), at }),
     });
   } catch {
     // Offline or the service is down: no alert this time.
   }
+}
+
+/**
+ * Where to send the wake-up, plus the browser's two keys, so the service
+ * can lock a short message ("thinking" or "daily") that only this browser
+ * can read. iPhones need that to show the alert reliably.
+ */
+function address(subscription: PushSubscription) {
+  const { keys } = subscription.toJSON();
+  return { endpoint: subscription.endpoint, keys };
 }
 
 // Phone-only: nothing to do on the website.

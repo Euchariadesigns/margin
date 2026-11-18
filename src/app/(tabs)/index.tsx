@@ -26,7 +26,7 @@ import { PaperBackground } from '@/components/paper-background';
 import { useTabBarRoom } from '@/components/tab-bar';
 import { Card } from '@/components/ui/card';
 import { ClockIcon, GearIcon } from '@/components/ui/icons';
-import { PillButton, TextButton } from '@/components/ui/pill-button';
+import { PillButton, SecondaryButton, TextButton } from '@/components/ui/pill-button';
 import { RoundButton } from '@/components/ui/round-button';
 import { TopBar } from '@/components/ui/top-bar';
 import { BodyText, Headline, QuestionText } from '@/components/ui/text';
@@ -116,7 +116,12 @@ export default function PracticeScreen() {
           </BodyText>
         </View>
         {latest && (
-          <TextButton label="See today’s note" onPress={() => router.push(`/note/${latest.id}`)} />
+          <View style={styles.buttonGap}>
+            <SecondaryButton
+              label="See today’s note"
+              onPress={() => router.push(`/note/${latest.id}`)}
+            />
+          </View>
         )}
         {/* Only while developing, so the flow can be tried again and again. */}
         {__DEV__ && (

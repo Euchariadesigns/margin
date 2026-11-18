@@ -13,9 +13,10 @@
  *    thinking time ends (POST /alert). That one is sent on the second,
  *    and the service worker shows "Now, write." instead.
  *
- * What's stored: the browser's notification address and the times. No
- * notes, no names, no email. The wake-up carries no message at all, so
- * there's nothing to encrypt.
+ * What's stored: the browser's notification address, its keys and the
+ * times. No notes, no names, no email. Each wake-up carries one word,
+ * "thinking" or "daily", locked with the browser's own key (the standard
+ * web push encryption) so only that browser can read it.
  */
 
 export interface Env {
@@ -69,7 +70,23 @@ export default {
   },
 } satisfies ExportedHandler<Env>;
 
-/** POST /reminders {endpoint, times: [ms, ...]} — an empty list cancels. */
+/** The browser's keys for locking messages to it (from the subscription). */
+type Keys = { p256dh: string; auth: string };
+
+function readKeys(value: unknown): Keys | null {
+  const keys = value as Partial<Keys> | null | undefined;
+  if (
+    typeof keys?.p256dh === 'string' &&
+    typeof keys.auth === 'string' &&
+    /^[A-Za-z0-9_-]{80,100}$/.test(keys.p256dh) &&
+    /^[A-Za-z0-9_-]{16,32}$/.test(keys.auth)
+  ) {
+    return { p256dh: keys.p256dh, auth: keys.auth };
+  }
+  return null;
+}
+
+/** POST /reminders {endpoint, keys, times: [ms, ...]} — an empty list cancels. */
 async function planReminders(request: Request, env: Env): Promise<Response> {
   let input: unknown;
   try {
@@ -77,7 +94,11 @@ async function planReminders(request: Request, env: Env): Promise<Response> {
   } catch {
     return reply(400, 'Expected JSON');
   }
-  const { endpoint, times } = (input ?? {}) as { endpoint?: unknown; times?: unknown };
+  const { endpoint, times, keys } = (input ?? {}) as {
+    endpoint?: unknown;
+    times?: unknown;
+    keys?: unknown;
+  };
   if (typeof endpoint !== 'string' || !isPushService(endpoint)) {
     return reply(400, 'Unknown notification address');
   }
@@ -90,18 +111,19 @@ async function planReminders(request: Request, env: Env): Promise<Response> {
     return reply(400, 'Times must be up to 14 moments in the coming weeks');
   }
 
+  const lock = readKeys(keys);
   await env.DB.batch([
     env.DB.prepare("DELETE FROM reminders WHERE endpoint = ? AND kind = 'daily'").bind(endpoint),
     ...[...new Set(times as number[])].map((at) =>
       env.DB.prepare(
-        "INSERT OR REPLACE INTO reminders (endpoint, at, kind) VALUES (?, ?, 'daily')",
-      ).bind(endpoint, at),
+        "INSERT OR REPLACE INTO reminders (endpoint, at, kind, p256dh, auth) VALUES (?, ?, 'daily', ?, ?)",
+      ).bind(endpoint, at, lock?.p256dh ?? null, lock?.auth ?? null),
     ),
   ]);
   return reply(200, 'OK');
 }
 
-/** POST /alert {endpoint, at: ms} — when thinking ends. `at: null` cancels. */
+/** POST /alert {endpoint, keys, at: ms} — when thinking ends. `at: null` cancels. */
 async function planThinkingAlert(request: Request, env: Env): Promise<Response> {
   let input: unknown;
   try {
@@ -109,7 +131,11 @@ async function planThinkingAlert(request: Request, env: Env): Promise<Response> 
   } catch {
     return reply(400, 'Expected JSON');
   }
-  const { endpoint, at } = (input ?? {}) as { endpoint?: unknown; at?: unknown };
+  const { endpoint, at, keys } = (input ?? {}) as {
+    endpoint?: unknown;
+    at?: unknown;
+    keys?: unknown;
+  };
   if (typeof endpoint !== 'string' || !isPushService(endpoint)) {
     return reply(400, 'Unknown notification address');
   }
@@ -117,14 +143,15 @@ async function planThinkingAlert(request: Request, env: Env): Promise<Response> 
   if (at !== null && !(Number.isInteger(at) && (at as number) > now && (at as number) < now + MAX_THINKING)) {
     return reply(400, 'The alert must be within the next few hours');
   }
+  const lock = readKeys(keys);
   await env.DB.batch([
     env.DB.prepare("DELETE FROM reminders WHERE endpoint = ? AND kind = 'thinking'").bind(endpoint),
     ...(at === null
       ? []
       : [
           env.DB.prepare(
-            "INSERT OR REPLACE INTO reminders (endpoint, at, kind) VALUES (?, ?, 'thinking')",
-          ).bind(endpoint, at),
+            "INSERT OR REPLACE INTO reminders (endpoint, at, kind, p256dh, auth) VALUES (?, ?, 'thinking', ?, ?)",
+          ).bind(endpoint, at, lock?.p256dh ?? null, lock?.auth ?? null),
         ]),
   ]);
   return reply(200, 'OK');
@@ -137,12 +164,12 @@ export async function sendDueReminders(env: Env, now: number): Promise<number> {
   // Daily reminders that are due, and thinking alerts due before the next
   // run (those wait here for their exact second, so they're on time).
   const { results } = await env.DB.prepare(
-    `SELECT endpoint, at, kind FROM reminders
+    `SELECT endpoint, at, kind, p256dh, auth FROM reminders
      WHERE at <= ? OR (kind = 'thinking' AND at < ?)
      ORDER BY at LIMIT ?`,
   )
     .bind(now, now + MINUTE, SEND_PER_RUN)
-    .all<{ endpoint: string; at: number; kind: string }>();
+    .all<Reminder>();
   if (results.length === 0) return 0;
   // Claim the ones that will wait, so the next run doesn't send them too.
   const waiting = results.filter((reminder) => reminder.at > now);
@@ -158,13 +185,11 @@ export async function sendDueReminders(env: Env, now: number): Promise<number> {
   const outcomes = await Promise.all(
     results.map(async (reminder) => {
       if (reminder.at > now) await sleep(reminder.at - Date.now());
-      return {
-        ...reminder,
-        status: await wake(reminder.endpoint, env, signatures).catch((error) => {
-          console.log('Reminder failed:', String(error));
-          return 0;
-        }),
-      };
+      const answer = await wake(reminder, env, signatures).catch((error) => ({
+        status: 0,
+        reason: String(error).slice(0, 200),
+      }));
+      return { ...reminder, ...answer, sentAt: Date.now() };
     }),
   );
 
@@ -180,29 +205,142 @@ export async function sendDueReminders(env: Env, now: number): Promise<number> {
     ];
   });
   if (cleanup.length > 0) await env.DB.batch(cleanup);
+  // Keep a short record of how each send went (no addresses).
+  await env.DB.batch([
+    ...outcomes.map(({ sentAt, kind, endpoint, status, reason }) =>
+      env.DB.prepare(
+        'INSERT INTO sends (sent_at, kind, service, status, reason) VALUES (?, ?, ?, ?, ?)',
+      ).bind(sentAt, kind, new URL(endpoint).hostname, status, reason),
+    ),
+    env.DB.prepare('DELETE FROM sends WHERE sent_at < ?').bind(now - 14 * DAY),
+  ]);
   // For Cloudflare's logs: how each send went (no addresses).
   console.log('Reminders sent:', outcomes.map((o) => o.status).join(' '));
   return outcomes.filter((o) => o.status >= 200 && o.status < 300).length;
 }
 
-/** Sends an empty push (just "wake up") and returns the HTTP status. */
-async function wake(endpoint: string, env: Env, signatures: Map<string, Promise<string>>) {
+type Reminder = {
+  endpoint: string;
+  at: number;
+  kind: string;
+  p256dh: string | null;
+  auth: string | null;
+};
+
+/**
+ * Wakes the browser with one locked word ("thinking" or "daily"), or with
+ * an empty wake-up for browsers that never sent their keys. Returns the
+ * service's answer.
+ */
+async function wake(
+  reminder: Reminder,
+  env: Env,
+  signatures: Map<string, Promise<string>>,
+): Promise<{ status: number; reason: string | null }> {
+  const { endpoint } = reminder;
   const audience = new URL(endpoint).origin;
   let signature = signatures.get(audience);
   if (!signature) {
     signature = sign(audience, env);
     signatures.set(audience, signature);
   }
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      Authorization: await signature,
-      TTL: '3600', // if the phone is off for an hour, skip it
-      Urgency: 'normal',
-    },
-    body: '',
-  });
-  return response.status;
+  const headers: Record<string, string> = {
+    Authorization: await signature,
+    TTL: '3600', // if the phone is off for an hour, skip it
+    // Deliver right away, even in Low Power Mode: these are on a timer.
+    Urgency: 'high',
+  };
+  let body: Uint8Array = new Uint8Array(0);
+  if (reminder.p256dh && reminder.auth) {
+    body = await encrypt(text(JSON.stringify({ kind: reminder.kind })), reminder.p256dh, reminder.auth);
+    headers['Content-Encoding'] = 'aes128gcm';
+    headers['Content-Type'] = 'application/octet-stream';
+  }
+  const response = await fetch(endpoint, { method: 'POST', headers, body });
+  // Apple and Google explain a refusal in the reply (e.g. "BadJwtToken").
+  const reason = response.ok ? null : (await response.text().catch(() => '')).slice(0, 200);
+  return { status: response.status, reason };
+}
+
+/**
+ * Locks a message so only one browser can read it: the standard web push
+ * encryption (RFC 8291, "aes128gcm"), with the browser's two keys.
+ */
+async function encrypt(message: Uint8Array, p256dh: string, auth: string): Promise<Uint8Array> {
+  const browserKey = fromBase64url(p256dh);
+  const authSecret = fromBase64url(auth);
+
+  // A one-time key pair for this message.
+  const ours = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, [
+    'deriveBits',
+  ])) as CryptoKeyPair;
+  const ourPublic = new Uint8Array((await crypto.subtle.exportKey('raw', ours.publicKey)) as ArrayBuffer);
+  const theirs = await crypto.subtle.importKey(
+    'raw',
+    browserKey,
+    { name: 'ECDH', namedCurve: 'P-256' },
+    false,
+    [],
+  );
+  const shared = new Uint8Array(
+    await crypto.subtle.deriveBits(
+      // (Cloudflare's type names this `$public`; the real name is `public`.)
+      { name: 'ECDH', public: theirs } as unknown as SubtleCryptoDeriveKeyAlgorithm,
+      ours.privateKey,
+      256,
+    ),
+  );
+
+  const keyInfo = concat(text('WebPush: info\0'), browserKey, ourPublic);
+  const ikm = await hmac(await hmac(authSecret, shared), concat(keyInfo, new Uint8Array([1])));
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const prk = await hmac(salt, ikm);
+  const cek = (await hmac(prk, text('Content-Encoding: aes128gcm\0\x01'))).slice(0, 16);
+  const nonce = (await hmac(prk, text('Content-Encoding: nonce\0\x01'))).slice(0, 12);
+
+  const aes = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const sealed = new Uint8Array(
+    await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv: nonce },
+      aes,
+      concat(message, new Uint8Array([2])), // 2 = this is the last (only) part
+    ),
+  );
+
+  // Header: salt, part size (4096), then our one-time public key.
+  const header = new Uint8Array(16 + 4 + 1 + ourPublic.length);
+  header.set(salt, 0);
+  new DataView(header.buffer).setUint32(16, 4096);
+  header[20] = ourPublic.length;
+  header.set(ourPublic, 21);
+  return concat(header, sealed);
+}
+
+async function hmac(key: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
+  const signer = await crypto.subtle.importKey(
+    'raw',
+    key,
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  return new Uint8Array(await crypto.subtle.sign('HMAC', signer, data));
+}
+
+function concat(...parts: Uint8Array[]): Uint8Array {
+  const all = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  let offset = 0;
+  for (const part of parts) {
+    all.set(part, offset);
+    offset += part.length;
+  }
+  return all;
+}
+
+function fromBase64url(value: string): Uint8Array {
+  const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
+  const binary = atob(base64 + '='.repeat((4 - (base64.length % 4)) % 4));
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
 
 /** The "VAPID" signature that proves the push comes from Margin. */
