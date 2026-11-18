@@ -23,6 +23,7 @@
     <!-- Fetch the intro's icon and paper right away, so they don't pop in late. -->
     <link rel="preload" as="image" href="/notebook-tile.png" />
     <link rel="preload" as="image" href="/paper-texture.png" />
+    <link rel="preload" as="image" href="/launch-tile.png" />
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
       html,
@@ -40,11 +41,46 @@
         height: 100%;
         flex: 1;
       }
+      /*
+        Shown the moment the page arrives, while the app itself downloads
+        and starts: the same paper and blue tile as Margin's launch screen
+        (components/launch-screen, components/paper-background), so the
+        screen is never blank. The app removes it as its own launch screen
+        appears on top.
+      */
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        overflow: hidden;
+        background-color: #fbfbfb;
+      }
+      #boot .paper {
+        position: absolute;
+        left: -52.093vw;
+        top: -16.045vw;
+        width: 175.488vw;
+        height: 248.139vw;
+        object-fit: cover;
+        opacity: 0.2;
+      }
+      #boot .tile {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 87px;
+        height: 87px;
+        margin: -43.5px 0 0 -43.5px;
+      }
     </style>
   </head>
 
   <body>
     <noscript>Margin needs JavaScript to run.</noscript>
     <div id="root"></div>
+    <div id="boot" aria-hidden="true">
+      <img class="paper" src="/paper-texture.png" alt="" />
+      <img class="tile" src="/launch-tile.png" alt="" />
+    </div>
   </body>
 </html>

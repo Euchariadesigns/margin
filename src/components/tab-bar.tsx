@@ -17,7 +17,8 @@
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { SymbolView } from 'expo-symbols';
+import type { SymbolView } from 'expo-symbols';
+import { SystemSymbol } from '@/components/ui/system-symbol';
 import { useEffect, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
@@ -105,7 +106,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
               accessibilityLabel={tab.label}
               accessibilityState={{ selected: focused }}
               style={styles.tab}>
-              <SymbolView
+              <SystemSymbol
                 name={withWebName(tab.icon)}
                 size={ICON_SIZE}
                 weight="medium"

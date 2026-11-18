@@ -17,16 +17,9 @@
  * Hand too, so the web asks for those first and falls back to Nunito and
  * Caveat in other browsers.
  */
-// Each weight is imported on its own, so only these files go into the app
-// (importing the whole family would add every weight, about 13 MB).
-import { Caveat_700Bold } from '@expo-google-fonts/caveat/700Bold';
-import { CormorantUpright_600SemiBold } from '@expo-google-fonts/cormorant-upright/600SemiBold';
-import { CormorantUpright_700Bold } from '@expo-google-fonts/cormorant-upright/700Bold';
-import { Nunito_400Regular } from '@expo-google-fonts/nunito/400Regular';
-import { Nunito_500Medium } from '@expo-google-fonts/nunito/500Medium';
-import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
-import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
 import { Platform, type TextStyle } from 'react-native';
+
+import { fontFiles } from '@/theme/font-files';
 
 type Weight = 'regular' | 'medium' | 'semibold' | 'bold';
 
@@ -78,15 +71,7 @@ export function serif(weight: 'semibold' | 'bold'): TextStyle {
  * Fonts to load on launch. iPhone (and Safari) has its rounded and
  * handwriting fonts built in, so it skips the look-alikes.
  */
+const { CormorantUpright_600SemiBold, CormorantUpright_700Bold, ...lookAlikes } = fontFiles;
 const serifFonts = { CormorantUpright_600SemiBold, CormorantUpright_700Bold };
 export const fontsToLoad: Record<string, number> =
-  Platform.OS === 'ios' || appleWeb
-    ? serifFonts
-    : {
-        ...serifFonts,
-        Nunito_400Regular,
-        Nunito_500Medium,
-        Nunito_600SemiBold,
-        Nunito_700Bold,
-        Caveat_700Bold,
-      };
+  Platform.OS === 'ios' || appleWeb ? serifFonts : { ...serifFonts, ...lookAlikes };

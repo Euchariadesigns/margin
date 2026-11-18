@@ -17,6 +17,12 @@
  * a tap, so a first visit waits on "Tap to open" before the notebook
  * builds and the sounds play.
  *
+ * Website: until the app has started, the page itself shows the same
+ * paper and blue tile (public/index.html), so it's never blank. Only one
+ * copy of Margin can hold the notes at a time: a newer copy takes them
+ * over, and the older one says it's open in another window
+ * (lib/one-copy.web.ts).
+ *
  * Website: when Margin opens from the Home Screen for the first time with
  * progress carried over from the browser (lib/carry), it carries on from
  * there and greets them with the reminder offer.
@@ -30,11 +36,18 @@ import { Platform, StyleSheet, useColorScheme, View } from 'react-native';
 import Animated, { Easing, FadeOut } from 'react-native-reanimated';
 
 import { FirstOpenSounds } from '@/components/first-open-sounds';
+import { OpeningTrouble } from '@/components/opening-trouble';
 import { ReminderOffer } from '@/components/reminder-offer';
 import { LAUNCH_ANIMATION_MS, LaunchScreen } from '@/components/launch-screen';
 import { DATABASE_NAME, migrateDatabase } from '@/data/database';
 import { justCarriedIn, takeCarriedProgress } from '@/lib/carry';
 import { REMINDERS_AVAILABLE, setUpNotifications } from '@/lib/notifications';
+import {
+  notesOpened,
+  removeBootScreen,
+  useNotesAccess,
+  useOpeningSlow,
+} from '@/lib/one-copy';
 import { prepareTimeUpSound } from '@/lib/time-up-sound';
 import { useNotificationNavigation } from '@/lib/use-notification-navigation';
 import { loadOpeningSounds, playTear, startOpeningSounds } from '@/lib/web-opening-sounds';
@@ -53,14 +66,23 @@ prepareTimeUpSound();
 export default function RootLayout() {
   const scheme = useColorScheme();
   useNotificationNavigation();
+  // Website: only one copy of Margin can hold the notes (lib/one-copy).
+  const access = useNotesAccess();
+  const slow = useOpeningSlow();
+  if (access === 'elsewhere') return <OpeningTrouble kind="elsewhere" />;
   return (
-    <SQLiteProvider databaseName={DATABASE_NAME} onInit={openDatabase}>
-      <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <IntroGateProvider>
-          <AppStack />
-        </IntroGateProvider>
-      </ThemeProvider>
-    </SQLiteProvider>
+    <View style={styles.fill}>
+      {access === 'ok' && (
+        <SQLiteProvider databaseName={DATABASE_NAME} onInit={openDatabase}>
+          <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
+            <IntroGateProvider>
+              <AppStack />
+            </IntroGateProvider>
+          </ThemeProvider>
+        </SQLiteProvider>
+      )}
+      {slow && <OpeningTrouble kind="slow" />}
+    </View>
   );
 }
 
@@ -68,6 +90,7 @@ export default function RootLayout() {
 async function openDatabase(db: SQLiteDatabase) {
   await migrateDatabase(db);
   await takeCarriedProgress(db);
+  notesOpened();
 }
 
 function AppStack() {
@@ -154,7 +177,10 @@ function AppStack() {
           {/* Ours is drawn identically underneath, so hiding the phone's
               launch screen is seamless. */}
           <LaunchScreen
-            onLayout={() => SplashScreen.hideAsync()}
+            onLayout={() => {
+              SplashScreen.hideAsync();
+              removeBootScreen();
+            }}
             playing={playing}
             onTap={waitForTap ? openFromTap : undefined}
           />

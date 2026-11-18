@@ -9,6 +9,8 @@ const { getDefaultConfig } = require('expo/metro-config');
 const config = getDefaultConfig(__dirname);
 
 config.resolver.assetExts.push('wasm');
+// The website's fonts are small .woff2 copies (assets/fonts/web).
+config.resolver.assetExts.push('woff2');
 
 config.server.enhanceMiddleware = (middleware) => (req, res, next) => {
   res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');

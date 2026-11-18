@@ -4,7 +4,8 @@
  * stay crisp at any size and match the system.
  */
 import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
+import type { SymbolView } from 'expo-symbols';
+import { SystemSymbol } from '@/components/ui/system-symbol';
 import type { ComponentProps } from 'react';
 
 import { brand } from '@/theme/tokens';
@@ -38,7 +39,7 @@ function SystemIcon({
   size?: number;
   color?: string;
 }) {
-  return <SymbolView name={withWebName(name)} size={size} tintColor={color} />;
+  return <SystemSymbol name={withWebName(name)} size={size} tintColor={color} />;
 }
 
 /** Adds the Android symbol as the web one, when no web symbol is given. */
