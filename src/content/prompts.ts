@@ -29,6 +29,10 @@
  *   level below it), so people already partway through still get them.
  * - Give each new prompt a new id: 'p101', 'p102', and so on.
  *
+ * Hints (optional): a few words teasing a prompt, shown the day before
+ * on "Gap closed" as "Tomorrow’s question is about <hint>." Without one,
+ * it just says "See you tomorrow."
+ *
  * Editing safely:
  * - Change any prompt’s text freely: keep it inside the 'quote marks'.
  *   To use an apostrophe, type ’ (curly) or put a \ before it: don\'t
@@ -46,6 +50,11 @@ export type Prompt = {
   id: string;
   /** The question shown to the user. */
   text: string;
+  /**
+   * Optional teaser, shown the day before on "Gap closed":
+   * "Tomorrow’s question is about <hint>." Give a taste, not the question.
+   */
+  hint?: string;
 };
 
 export type Level = {
@@ -61,33 +70,33 @@ export const levels: Level[] = [
     name: 'Warming up',
     thinkingMinutes: 5,
     prompts: [
-      { id: 'p001', text: 'What’s the best thing you ate this week? What made it so good?' },
-      { id: 'p002', text: 'What’s one small thing that made you smile today?' },
-      { id: 'p003', text: 'What’s a song you never get tired of? What do you love about it?' },
-      { id: 'p004', text: 'If you could become really good at one hobby overnight, which would you pick?' },
-      { id: 'p005', text: 'Which room in your home do you spend the most time in? Why that one?' },
-      { id: 'p006', text: 'What’s something you’re looking forward to this month?' },
-      { id: 'p007', text: 'Who was the last person who made you laugh? What did they do?' },
-      { id: 'p008', text: 'What’s your favorite time of day? What happens then that you like?' },
-      { id: 'p009', text: 'You have a free Saturday with no plans. How do you spend it?' },
-      { id: 'p010', text: 'What’s one thing you use every single day? Could you live without it?' },
-      { id: 'p011', text: 'What’s a smell that reminds you of a place? Where does it take you?' },
-      { id: 'p012', text: 'What did you want to be when you were little? Why that?' },
-      { id: 'p013', text: 'What’s something new you learned recently, big or small?' },
-      { id: 'p014', text: 'Think of a teacher you remember. What did they do that stuck with you?' },
-      { id: 'p015', text: 'What’s something you always do the same way, like making tea or packing a bag? Why that way?' },
-      { id: 'p016', text: 'What’s a small thing that annoys you more than it should? Why does it get to you?' },
-      { id: 'p017', text: 'If you could have dinner with anyone, living or not, who would it be? What would you ask first?' },
-      { id: 'p018', text: 'What’s a compliment you still remember? Why did it stay with you?' },
-      { id: 'p019', text: 'What’s something you were proud to finish? How did it feel?' },
-      { id: 'p020', text: 'What’s a place you’d love to visit? What do you picture yourself doing there?' },
+      { id: 'p001', text: 'What’s something small you changed your mind about recently? What changed it?' },
+      { id: 'p002', text: 'What’s one small thing that made you smile today?', hint: 'a small thing that made you smile' },
+      { id: 'p003', text: 'What’s a song you never get tired of? What do you love about it?', hint: 'a song you never get tired of' },
+      { id: 'p004', text: 'If you could become really good at one hobby overnight, which would you pick?', hint: 'a skill you could have overnight' },
+      { id: 'p005', text: 'Which room in your home do you spend the most time in? Why that one?', hint: 'the room you spend most of your time in' },
+      { id: 'p006', text: 'What’s something you’re looking forward to this month?', hint: 'something you’re looking forward to' },
+      { id: 'p007', text: 'Who was the last person who made you laugh? What did they do?', hint: 'the last person who made you laugh' },
+      { id: 'p008', text: 'What’s your favorite time of day? What happens then that you like?', hint: 'the best part of your day' },
+      { id: 'p009', text: 'You have a free Saturday with no plans. How do you spend it?', hint: 'a Saturday with nothing planned' },
+      { id: 'p010', text: 'What’s one thing you use every single day? Could you live without it?', hint: 'something you use every single day' },
+      { id: 'p011', text: 'What’s a smell that reminds you of a place? Where does it take you?', hint: 'a smell that takes you somewhere' },
+      { id: 'p012', text: 'What did you want to be when you were little? Why that?', hint: 'who you wanted to be as a child' },
+      { id: 'p013', text: 'What’s something new you learned recently, big or small?', hint: 'something new you learned' },
+      { id: 'p014', text: 'Think of a teacher you remember. What did they do that stuck with you?', hint: 'a teacher you still remember' },
+      { id: 'p015', text: 'What’s something you always do the same way, like making tea or packing a bag? Why that way?', hint: 'a little ritual of yours' },
+      { id: 'p016', text: 'What’s a small thing that annoys you more than it should? Why does it get to you?', hint: 'a small thing that annoys you' },
+      { id: 'p017', text: 'If you could have dinner with anyone, living or not, who would it be? What would you ask first?', hint: 'dinner with anyone you like' },
+      { id: 'p018', text: 'What’s a compliment you still remember? Why did it stay with you?', hint: 'a compliment that stayed with you' },
+      { id: 'p019', text: 'What’s something you were proud to finish? How did it feel?', hint: 'something you were proud to finish' },
+      { id: 'p020', text: 'What’s a place you’d love to visit? What do you picture yourself doing there?', hint: 'a place you’d love to go' },
     ],
   },
   {
     name: 'Looking closer',
     thinkingMinutes: 10,
     prompts: [
-      { id: 'p021', text: 'What’s a habit you’d like to start? What has stopped you so far?' },
+      { id: 'p021', text: 'What’s a habit you’d like to start? What has stopped you so far?', hint: 'a habit you’d like to start' },
       { id: 'p022', text: 'Think of a decision you made this week. How did you decide?' },
       { id: 'p023', text: 'What’s something you believed as a child that turned out not to be true? How did you find out?' },
       { id: 'p024', text: 'When do you feel most like yourself? What are you usually doing?' },

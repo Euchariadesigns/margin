@@ -40,6 +40,13 @@ describe('getTodayState', () => {
     expect(getTodayState(prompts, history, today).kind).toBe('doneForToday');
   });
 
+  it('knows tomorrow’s prompt once today is done (for its hint)', () => {
+    const state = getTodayState(prompts, [session('p001', today)], today);
+    expect(state.kind === 'doneForToday' && state.next?.id).toBe('p002');
+    const last = getTodayState(prompts, [session('p003', today)], today);
+    expect(last.kind === 'doneForToday' && last.next).toBeNull();
+  });
+
   it('continues without skipping after missed days', () => {
     expect(readyPromptId(getTodayState(prompts, [session('p001', '2026-11-01')], today))).toBe(
       'p002',

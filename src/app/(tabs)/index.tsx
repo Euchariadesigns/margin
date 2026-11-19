@@ -124,7 +124,9 @@ export default function PracticeScreen() {
         )}
         <View style={styles.doneText}>
           <Headline>Gap closed.</Headline>
-          <BodyText style={styles.center}>{seeYouTomorrow(reminder)}</BodyText>
+          <BodyText style={styles.center}>
+            {[tomorrow(today.next?.hint), reminderLine(reminder)].filter(Boolean).join(' ')}
+          </BodyText>
         </View>
         {/* No reminder yet: setting one is what matters now (the peek still opens the note). */}
         {!reminder && canSetReminder ? (
@@ -194,16 +196,21 @@ export default function PracticeScreen() {
  */
 const canSetReminder = REMINDERS_AVAILABLE || homeScreenOffer() !== null;
 
-/** Under "Gap closed.": why a reminder helps, if they haven't set one. */
-function seeYouTomorrow(reminder: ReturnType<typeof usePractice>['reminder']): string {
-  if (reminder) return `See you tomorrow. We’ll remind you at ${formatReminderTime(reminder)}.`;
+/** Under "Gap closed.": a taste of tomorrow's question, if it has a hint (prompts.ts). */
+function tomorrow(hint: string | undefined): string {
+  return hint ? `Tomorrow’s question is about ${hint}.` : 'See you tomorrow.';
+}
+
+/** Then: their reminder time, or why a reminder helps if they haven't set one. */
+function reminderLine(reminder: ReturnType<typeof usePractice>['reminder']): string {
+  if (reminder) return `We’ll remind you at ${formatReminderTime(reminder)}.`;
   if (REMINDERS_AVAILABLE) {
-    return 'See you tomorrow. Habits stick when they happen every day, so set a reminder and we’ll nudge you when it’s time.';
+    return 'Habits stick when they happen every day, so set a reminder and we’ll nudge you when it’s time.';
   }
   if (canSetReminder) {
-    return 'See you tomorrow. Habits stick when they happen every day. Add Margin to your Home Screen, and we can remind you when it’s time.';
+    return 'Habits stick when they happen every day. Add Margin to your Home Screen, and we can remind you when it’s time.';
   }
-  return 'See you tomorrow.';
+  return '';
 }
 
 function minutesText(minutes: number): string {

@@ -25,6 +25,10 @@ import { prepareCarry, type HomeScreenOffer as Offer } from '@/lib/carry';
 import { rounded } from '@/theme/fonts';
 import { brand, layout } from '@/theme/tokens';
 
+/** After the very first page: a reason to come back. */
+const PAGE_ONE =
+  'That’s page one of your notebook. In a month, you’ll look back and see how your thinking has changed.';
+
 export function HomeScreenOffer({ offer, onDone }: { offer: Offer; onDone: () => void }) {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
@@ -54,9 +58,10 @@ export function HomeScreenOffer({ offer, onDone }: { offer: Offer; onDone: () =>
         <View style={styles.intro}>
           <Headline style={styles.headline}>Well done.</Headline>
           <BodyText style={styles.center}>
+            {day === 1 ? PAGE_ONE : 'You’ve closed today’s gap.'}{' '}
             {inApp
-              ? `You’ve closed today’s gap. To keep going, open Margin in your browser and add it to your Home Screen. It can’t be added from inside ${offer.app}.`
-              : 'You’ve closed today’s gap. To keep going, add Margin to your Home Screen. It opens like an app, and you can set a daily reminder there.'}
+              ? `To keep going, open Margin in your browser and add it to your Home Screen. It can’t be added from inside ${offer.app}.`
+              : 'To keep going, add Margin to your Home Screen. It opens like an app, and you can set a daily reminder there.'}
           </BodyText>
         </View>
 

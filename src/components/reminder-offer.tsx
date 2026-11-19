@@ -40,7 +40,7 @@ const WORDS = {
   firstDay: {
     title: 'Day 1 done',
     headline: 'Well done.',
-    body: 'You’ve closed today’s gap. Before you go, would you like a gentle reminder each day? It makes it easier to keep going.',
+    body: 'That’s page one of your notebook. In a month, you’ll look back and see how your thinking has changed. Would you like a gentle reminder each day? It makes it easier to keep going.',
   },
   welcome: {
     title: 'Welcome back',

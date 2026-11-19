@@ -30,8 +30,11 @@ export type TodayState =
    * shown as "Day 1", "Day 2"...
    */
   | { kind: 'ready'; prompt: OrderedPrompt; dayNumber: number }
-  /** Already completed a session today. Next prompt tomorrow. */
-  | { kind: 'doneForToday'; completedPromptText: string }
+  /**
+   * Already completed a session today. `next` is tomorrow's prompt (for
+   * its hint), or null if there are no more.
+   */
+  | { kind: 'doneForToday'; completedPromptText: string; next: OrderedPrompt | null }
   /** Completed every prompt we have. Waiting for a top-up. */
   | { kind: 'allDone' };
 
@@ -49,7 +52,11 @@ export function getTodayState(
 
   // Rule 1: already done today.
   if (latest && latest.day === today) {
-    return { kind: 'doneForToday', completedPromptText: latest.promptText };
+    return {
+      kind: 'doneForToday',
+      completedPromptText: latest.promptText,
+      next: findNextPrompt(prompts, history) ?? null,
+    };
   }
 
   const next = findNextPrompt(prompts, history);
