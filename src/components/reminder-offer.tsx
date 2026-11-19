@@ -1,8 +1,12 @@
 /**
- * Also shown the first time Margin opens from the Home Screen with their
- * progress carried over from the browser (website): "Welcome back".
+ * The offer of a daily reminder, in three places (`kind`):
+ * - 'firstDay': once, right after the first note is saved.
+ * - 'welcome': the first time Margin opens from the Home Screen with their
+ *   progress carried over from the browser (website): "Welcome back".
+ * - 'later': from "Set a reminder" on "Gap closed", for people who
+ *   haven't set one (app/reminder).
  *
- * Shown once, right after the first note is saved (Figma: "set reminder
+ * After the first note (Figma: "set reminder
  * (after first note)", 606:1948): first a well done for finishing their
  * first day, then the offer of a daily reminder.
  *
@@ -29,11 +33,29 @@ import { layout } from '@/theme/tokens';
 type Props = {
   suggestedTime: ReminderTime;
   onDone: () => void;
-  /** Just moved to the Home Screen (website): "You're all set." */
-  welcome?: boolean;
+  kind?: 'firstDay' | 'welcome' | 'later';
 };
 
-export function ReminderOffer({ suggestedTime, onDone, welcome = false }: Props) {
+const WORDS = {
+  firstDay: {
+    title: 'Day 1 done',
+    headline: 'Well done.',
+    body: 'You’ve closed today’s gap. Before you go, would you like a gentle reminder each day? It makes it easier to keep going.',
+  },
+  welcome: {
+    title: 'Welcome back',
+    headline: 'You’re all set.',
+    body: 'Margin is on your Home Screen now, and your progress came with you. Would you like a gentle reminder each day? It makes it easier to keep going.',
+  },
+  later: {
+    title: 'Reminder',
+    headline: 'Make it a habit.',
+    body: 'A gentle nudge each day makes it much easier to keep going. Pick a time that suits you.',
+  },
+};
+
+export function ReminderOffer({ suggestedTime, onDone, kind = 'firstDay' }: Props) {
+  const words = WORDS[kind];
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
   const [time, setTime] = useState(suggestedTime);
@@ -83,15 +105,11 @@ export function ReminderOffer({ suggestedTime, onDone, welcome = false }: Props)
 
   return (
     <PaperBackground>
-      <TopBar title={welcome ? 'Welcome back' : 'Day 1 done'} />
+      <TopBar title={words.title} />
       <View style={[styles.screen, { paddingBottom: insets.bottom + 44 }]}>
         <View style={styles.intro}>
-          <Headline style={styles.headline}>{welcome ? 'You’re all set.' : 'Well done.'}</Headline>
-          <BodyText style={styles.center}>
-            {welcome
-              ? 'Margin is on your Home Screen now, and your progress came with you. Would you like a gentle reminder each day? It makes it easier to keep going.'
-              : 'You’ve closed today’s gap. Before you go, would you like a gentle reminder each day? It makes it easier to keep going.'}
-          </BodyText>
+          <Headline style={styles.headline}>{words.headline}</Headline>
+          <BodyText style={styles.center}>{words.body}</BodyText>
         </View>
 
         <Card style={styles.picker}>

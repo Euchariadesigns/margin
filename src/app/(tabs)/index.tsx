@@ -26,12 +26,13 @@ import { NotePicture } from '@/components/note-visuals';
 import { PaperBackground } from '@/components/paper-background';
 import { useTabBarRoom } from '@/components/tab-bar';
 import { Card } from '@/components/ui/card';
-import { ClockIcon, GearIcon } from '@/components/ui/icons';
+import { BellIcon, ClockIcon, GearIcon } from '@/components/ui/icons';
 import { PillButton, SecondaryButton, TextButton } from '@/components/ui/pill-button';
 import { RoundButton } from '@/components/ui/round-button';
 import { TopBar } from '@/components/ui/top-bar';
 import { BodyText, Headline, QuestionText } from '@/components/ui/text';
 import { sayHello } from '@/lib/hello';
+import { homeScreenOffer } from '@/lib/carry';
 import { REMINDERS_AVAILABLE } from '@/lib/notifications';
 import { useGuideTarget } from '@/logic/guide-targets';
 import { rememberQuestionPosition } from '@/logic/question-handoff';
@@ -125,13 +126,24 @@ export default function PracticeScreen() {
           <Headline>Gap closed.</Headline>
           <BodyText style={styles.center}>{seeYouTomorrow(reminder)}</BodyText>
         </View>
-        {latest && (
+        {/* No reminder yet: setting one is what matters now (the peek still opens the note). */}
+        {!reminder && canSetReminder ? (
           <View style={styles.buttonGap}>
-            <SecondaryButton
-              label="See today’s note"
-              onPress={() => router.push(`/note/${latest.id}`)}
+            <PillButton
+              label="Set a reminder"
+              icon={<BellIcon />}
+              onPress={() => router.push('/reminder')}
             />
           </View>
+        ) : (
+          latest && (
+            <View style={styles.buttonGap}>
+              <SecondaryButton
+                label="See today’s note"
+                onPress={() => router.push(`/note/${latest.id}`)}
+              />
+            </View>
+          )
         )}
         {/* Only while developing, so the flow can be tried again and again. */}
         {__DEV__ && (
@@ -176,11 +188,20 @@ export default function PracticeScreen() {
   );
 }
 
-/** Under "Gap closed.": a nudge to turn on the reminder, if it's off. */
+/**
+ * Whether "Set a reminder" can lead somewhere: the reminder itself, or (on
+ * an iPhone in a browser tab) how to add Margin to the Home Screen first.
+ */
+const canSetReminder = REMINDERS_AVAILABLE || homeScreenOffer() !== null;
+
+/** Under "Gap closed.": why a reminder helps, if they haven't set one. */
 function seeYouTomorrow(reminder: ReturnType<typeof usePractice>['reminder']): string {
   if (reminder) return `See you tomorrow. We’ll remind you at ${formatReminderTime(reminder)}.`;
   if (REMINDERS_AVAILABLE) {
-    return 'See you tomorrow. Turn on a reminder in Settings so you don’t miss your next question.';
+    return 'See you tomorrow. Habits stick when they happen every day, so set a reminder and we’ll nudge you when it’s time.';
+  }
+  if (canSetReminder) {
+    return 'See you tomorrow. Habits stick when they happen every day. Add Margin to your Home Screen, and we can remind you when it’s time.';
   }
   return 'See you tomorrow.';
 }

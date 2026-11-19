@@ -134,7 +134,7 @@ function AppStack() {
   }
 
   if (ready && welcome) {
-    return <ReminderOffer welcome suggestedTime={welcome} onDone={() => setWelcome(null)} />;
+    return <ReminderOffer kind="welcome" suggestedTime={welcome} onDone={() => setWelcome(null)} />;
   }
 
   return (
@@ -151,6 +151,11 @@ function AppStack() {
             {/* Settings slides up over Practice; the X closes it. */}
             <Stack.Screen
               name="settings"
+              options={{ headerShown: false, presentation: 'fullScreenModal' }}
+            />
+            {/* "Set a reminder" from "Gap closed". */}
+            <Stack.Screen
+              name="reminder"
               options={{ headerShown: false, presentation: 'fullScreenModal' }}
             />
             {/* One note, full screen. */}
