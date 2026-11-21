@@ -115,7 +115,7 @@
         max-width: 440px;
         margin: 0 auto;
         padding: calc(env(safe-area-inset-top) + 36px) 16px
-          calc(env(safe-area-inset-bottom) + 40px);
+          calc(env(safe-area-inset-bottom) + 120px);
         display: flex;
         flex-direction: column;
         gap: 28px;
@@ -197,6 +197,9 @@
         font-size: 28px;
         line-height: 1.1;
         margin: 0 0 6px;
+      }
+      .how-title {
+        margin-bottom: 16px;
       }
       .note {
         font-size: 15px;
@@ -306,33 +309,25 @@
         opacity: 0.8;
       }
 
-      .cta {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 14px;
-        text-align: center;
-        margin-top: -4px;
+      .sticky {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 5;
+        padding: 28px 16px calc(env(safe-area-inset-bottom) + 16px);
+        background: linear-gradient(rgba(251, 251, 251, 0), var(--paper) 40%);
       }
-      .jump {
-        font-weight: 600;
-        font-size: 15px;
-        color: var(--ink);
-        text-decoration: underline;
-        text-underline-offset: 3px;
-        text-decoration-color: var(--ink-soft);
+      .sticky .button {
+        max-width: 408px;
+        margin: 0 auto;
       }
       .desk {
+        text-align: center;
         font-size: 14px;
         line-height: 1.45;
         color: var(--ink-muted);
         margin: 0;
-      }
-      html {
-        scroll-behavior: smooth;
-      }
-      #home-title {
-        scroll-margin-top: 24px;
       }
 
       footer {
@@ -364,23 +359,9 @@
         </p>
       </header>
 
-      <!-- The main action, visible without scrolling. -->
-      <section class="cta">
-        <a class="button" href="/">Open Margin</a>
-        <a class="jump" href="#home-title">Or add it to your Home Screen first ↓</a>
-        <p class="desk" id="desk-note" hidden>
-          Margin is made for your phone, so it works best if you open this page there.
-        </p>
-      </section>
-
-      <section class="card" aria-label="How it works">
-        <ol class="how">
-          <li>Each day, you get one question.</li>
-          <li>Put your phone down and take a minute to think.</li>
-          <li>Write your answer in your notebook, with a pen.</li>
-          <li>Take a photo of the page. It stays on your phone, and only you can see it.</li>
-        </ol>
-      </section>
+      <p class="desk" id="desk-note" hidden>
+        Margin is made for your phone, so it works best if you open this page there.
+      </p>
 
       <!-- Inside TikTok, Instagram etc.: shown by the script below. -->
       <section class="card first" id="in-app" hidden>
@@ -443,11 +424,26 @@
         </ol>
       </section>
 
+      <section class="card" aria-labelledby="how-title">
+        <h2 id="how-title" class="how-title">How Margin works</h2>
+        <ol class="how">
+          <li>Each day, you get one question.</li>
+          <li>Put your phone down and take a minute to think.</li>
+          <li>Write your answer in your notebook, with a pen.</li>
+          <li>Take a photo of the page. It stays on your phone, and only you can see it.</li>
+        </ol>
+      </section>
+
       <footer>
         All you need is a notebook and a pen.
         <span class="sign">Eucharia, founder of Margin</span>
       </footer>
     </main>
+
+    <!-- Stays at the bottom of the screen while scrolling. -->
+    <div class="sticky">
+      <a class="button" href="/">Open Margin</a>
+    </div>
 
     <script>
       (function () {
