@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      trymargin.expo.app/start: the link in Eucharia's social media bio.
+
+      A plain page (not part of the app) that says what Margin is and how
+      to put it on the Home Screen, for iPhone and Android. It picks the
+      right steps for the phone it's opened on, and if it's opened inside
+      TikTok, Instagram etc. (where "Add to Home Screen" isn't possible),
+      it says to open it in the browser first.
+
+      Adding THIS page to the Home Screen gives the real Margin: same name,
+      icon and manifest as the app, and when it opens from the Home Screen
+      it goes straight to the app (see the script at the bottom).
+
+      Everything it uses is on Margin's own site (no outside fonts or
+      scripts), because the site only allows its own files.
+    -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Margin</title>
+    <meta
+      name="description"
+      content="One question a day. Think it through, then write your answer in your notebook." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Margin" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#FBFBFB" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="manifest" href="/manifest.json?v=2" />
+    <script>
+      // Opened from the Home Screen: go straight to Margin.
+      if (
+        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        window.navigator.standalone === true
+      ) {
+        window.location.replace('/');
+      }
+    </script>
+    <style>
+      @font-face {
+        font-family: 'Cormorant Upright';
+        font-weight: 600;
+        font-display: swap;
+        src: url('/start/fonts/CormorantUpright_600SemiBold.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Nunito';
+        font-weight: 400;
+        font-display: swap;
+        src: url('/start/fonts/Nunito_400Regular.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Nunito';
+        font-weight: 600;
+        font-display: swap;
+        src: url('/start/fonts/Nunito_600SemiBold.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Nunito';
+        font-weight: 700;
+        font-display: swap;
+        src: url('/start/fonts/Nunito_700Bold.woff2') format('woff2');
+      }
+
+      /* Margin's colours (src/theme/tokens.ts). */
+      :root {
+        --paper: #fbfbfb;
+        --card: #ffffff;
+        --ink: #242424;
+        --ink-soft: #8e8e93;
+        --ink-muted: #6e6e73;
+        --fill: #f7f7f7;
+        --hairline: rgba(0, 0, 0, 0.08);
+        --button-top: #2e2e2e;
+        --button-bottom: #262626;
+        --on-button: #ffffff;
+        --rounded: ui-rounded, 'Nunito', system-ui, sans-serif;
+        --serif: 'Cormorant Upright', Georgia, serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background-color: var(--paper);
+        color: var(--ink);
+        font-family: var(--rounded);
+        -webkit-text-size-adjust: 100%;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        position: relative;
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+      /* The paper texture, as on Margin's launch and intro screens. */
+      .paper {
+        position: fixed;
+        inset: 0;
+        background: url('/paper-texture.png') center / cover no-repeat;
+        opacity: 0.2;
+        pointer-events: none;
+      }
+
+      main {
+        position: relative;
+        max-width: 440px;
+        margin: 0 auto;
+        padding: calc(env(safe-area-inset-top) + 48px) 16px
+          calc(env(safe-area-inset-bottom) + 40px);
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+      }
+
+      header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 14px;
+      }
+      .tile {
+        width: 72px;
+        height: 72px;
+      }
+      .name {
+        font-family: var(--rounded);
+        font-weight: 600;
+        font-size: 15px;
+        color: var(--ink-muted);
+        letter-spacing: 0.02em;
+        margin: 0;
+      }
+      h1 {
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: 40px;
+        line-height: 1.05;
+        margin: 0;
+      }
+      .lead {
+        font-size: 17px;
+        line-height: 1.5;
+        margin: 0;
+        max-width: 34ch;
+      }
+
+      .card {
+        background: var(--card);
+        border-radius: 20px;
+        padding: 20px 16px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      }
+      .how {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        counter-reset: how;
+      }
+      .how li {
+        display: flex;
+        gap: 12px;
+        font-size: 16px;
+        line-height: 1.45;
+      }
+      .how li::before {
+        counter-increment: how;
+        content: counter(how);
+        flex: none;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--fill);
+        font-weight: 600;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: -1px;
+      }
+
+      h2 {
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: 28px;
+        line-height: 1.1;
+        margin: 0 0 6px;
+      }
+      .note {
+        font-size: 15px;
+        line-height: 1.45;
+        color: var(--ink-muted);
+        margin: 0 0 18px;
+      }
+
+      /* iPhone / Android switch. */
+      .switch {
+        display: flex;
+        background: var(--fill);
+        border-radius: 999px;
+        padding: 4px;
+        margin-bottom: 20px;
+      }
+      .switch button {
+        flex: 1;
+        border: 0;
+        background: transparent;
+        border-radius: 999px;
+        padding: 9px 12px;
+        font: 600 15px var(--rounded);
+        color: var(--ink-muted);
+        cursor: pointer;
+      }
+      .switch button[aria-selected='true'] {
+        background: var(--card);
+        color: var(--ink);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      }
+
+      .steps {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        counter-reset: step;
+      }
+      .steps li {
+        display: flex;
+        gap: 12px;
+        font-size: 16px;
+        line-height: 1.45;
+      }
+      .steps li::before {
+        counter-increment: step;
+        content: counter(step);
+        flex: none;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--ink);
+        color: var(--on-button);
+        font-weight: 600;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: -1px;
+      }
+      .steps strong {
+        font-weight: 700;
+      }
+      .icon {
+        display: inline-block;
+        width: 18px;
+        height: 18px;
+        vertical-align: -3px;
+        margin: 0 1px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+
+      /* Inside TikTok, Instagram etc. */
+      .first {
+        border: 1.5px solid var(--ink);
+      }
+      .first p {
+        font-size: 16px;
+        line-height: 1.45;
+        margin: 0 0 14px;
+      }
+
+      .button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 54px;
+        border: 0;
+        border-radius: 999px;
+        background: linear-gradient(var(--button-top), var(--button-bottom));
+        color: var(--on-button);
+        font: 600 17px var(--rounded);
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .button.secondary {
+        background: var(--fill);
+        color: var(--ink);
+      }
+      .button:active {
+        opacity: 0.8;
+      }
+
+      .later {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        text-align: center;
+      }
+      .later p {
+        font-size: 15px;
+        line-height: 1.45;
+        color: var(--ink-muted);
+        margin: 0;
+      }
+
+      footer {
+        text-align: center;
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--ink-soft);
+      }
+      footer .sign {
+        font-family: 'Bradley Hand', 'Segoe Script', cursive;
+        font-weight: 700;
+        font-size: 18px;
+        color: var(--ink-muted);
+        display: block;
+        margin-top: 6px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="paper" aria-hidden="true"></div>
+    <main>
+      <header>
+        <img class="tile" src="/notebook-tile.png" alt="" width="72" height="72" />
+        <p class="name">Margin</p>
+        <h1>One question a day.</h1>
+        <p class="lead">
+          Margin helps you get back the habit of thinking things through, one question at a time.
+        </p>
+      </header>
+
+      <section class="card" aria-label="How it works">
+        <ol class="how">
+          <li>Each day, you get one question.</li>
+          <li>Put your phone down and take a minute to think.</li>
+          <li>Write your answer in your notebook, with a pen.</li>
+          <li>Take a photo of the page. It stays on your phone, and only you can see it.</li>
+        </ol>
+      </section>
+
+      <!-- Inside TikTok, Instagram etc.: shown by the script below. -->
+      <section class="card first" id="in-app" hidden>
+        <h2>First, open this in your browser</h2>
+        <p>
+          You’re in <span id="app-name">this app</span>’s browser, and Margin can’t be added to your
+          Home Screen from here. Tap <strong>•••</strong> in the corner, then choose
+          <strong>Open in browser</strong>.
+        </p>
+        <button class="button secondary" id="copy" type="button">Copy link</button>
+      </section>
+
+      <section class="card" aria-labelledby="home-title">
+        <h2 id="home-title">Put Margin on your Home Screen</h2>
+        <p class="note">It opens like an app, and it can remind you each day. It takes a few seconds.</p>
+
+        <div class="switch" role="tablist" aria-label="Your phone">
+          <button type="button" role="tab" id="tab-iphone" aria-controls="iphone" aria-selected="true">
+            iPhone
+          </button>
+          <button type="button" role="tab" id="tab-android" aria-controls="android" aria-selected="false">
+            Android
+          </button>
+        </div>
+
+        <ol class="steps" id="iphone" role="tabpanel" aria-labelledby="tab-iphone">
+          <li>
+            <span>Open this page in <strong>Safari</strong>.</span>
+          </li>
+          <li>
+            <span>
+              Tap <strong>Share</strong>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12M8 7l4-4 4 4" />
+                <path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2" />
+              </svg>. If you don’t see it, look under <strong>•••</strong>.
+            </span>
+          </li>
+          <li>
+            <span>Tap <strong>Add to Home Screen</strong>. You may need to scroll down.</span>
+          </li>
+          <li>
+            <span>Tap <strong>Add</strong>, then open Margin from your Home Screen.</span>
+          </li>
+        </ol>
+
+        <ol class="steps" id="android" role="tabpanel" aria-labelledby="tab-android" hidden>
+          <li>
+            <span>Open this page in <strong>Chrome</strong>.</span>
+          </li>
+          <li>
+            <span>Tap <strong>⋮</strong> in the top corner.</span>
+          </li>
+          <li>
+            <span>Tap <strong>Add to Home screen</strong> (or <strong>Install app</strong>).</span>
+          </li>
+          <li>
+            <span>Tap <strong>Install</strong> (or <strong>Add</strong>), then open Margin from your Home Screen.</span>
+          </li>
+        </ol>
+      </section>
+
+      <section class="later">
+        <p id="later-text">Rather try today’s question first?</p>
+        <a class="button" href="/">Open Margin</a>
+      </section>
+
+      <footer>
+        All you need is a notebook and a pen.
+        <span class="sign">Eucharia, founder of Margin</span>
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        var agent = navigator.userAgent;
+
+        // Which steps to show first.
+        var android = /Android/i.test(agent);
+        var apple =
+          /iPhone|iPad|iPod/.test(agent) ||
+          (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1);
+        show(android ? 'android' : 'iphone');
+        document.getElementById('tab-iphone').onclick = function () {
+          show('iphone');
+        };
+        document.getElementById('tab-android').onclick = function () {
+          show('android');
+        };
+
+        function show(phone) {
+          ['iphone', 'android'].forEach(function (name) {
+            var on = name === phone;
+            document.getElementById(name).hidden = !on;
+            document.getElementById('tab-' + name).setAttribute('aria-selected', String(on));
+          });
+        }
+
+        // On a computer: it's made for phones.
+        if (!android && !apple) {
+          document.getElementById('later-text').textContent =
+            'Margin is made for your phone, so open this page there. Or try it here:';
+        }
+
+        // Inside an app's own browser (same list as src/lib/carry.web.ts).
+        var apps = [
+          [/Instagram/i, 'Instagram'],
+          [/musical_ly|BytedanceWebview|TikTok/i, 'TikTok'],
+          [/FBAN|FBAV|FB_IAB/i, 'Facebook'],
+          [/LinkedInApp/i, 'LinkedIn'],
+          [/Snapchat/i, 'Snapchat'],
+          [/Twitter/i, 'X'],
+          [/\bLine\//i, 'LINE'],
+        ];
+        for (var i = 0; i < apps.length; i++) {
+          if (apps[i][0].test(agent)) {
+            document.getElementById('app-name').textContent = apps[i][1];
+            document.getElementById('in-app').hidden = false;
+            break;
+          }
+        }
+
+        // Copy the link, to paste into Safari or Chrome.
+        var copy = document.getElementById('copy');
+        copy.onclick = function () {
+          var link = 'https://trymargin.expo.app/start';
+          var done = function () {
+            copy.textContent = 'Link copied';
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(link).then(done, function () {
+              window.prompt('Copy this link:', link);
+            });
+          } else {
+            window.prompt('Copy this link:', link);
+          }
+        };
+      })();
+    </script>
+  </body>
+</html>
