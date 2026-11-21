@@ -114,7 +114,7 @@
         position: relative;
         max-width: 440px;
         margin: 0 auto;
-        padding: calc(env(safe-area-inset-top) + 48px) 16px
+        padding: calc(env(safe-area-inset-top) + 36px) 16px
           calc(env(safe-area-inset-bottom) + 40px);
         display: flex;
         flex-direction: column;
@@ -306,18 +306,33 @@
         opacity: 0.8;
       }
 
-      .later {
+      .cta {
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 12px;
+        gap: 14px;
         text-align: center;
+        margin-top: -4px;
       }
-      .later p {
+      .jump {
+        font-weight: 600;
         font-size: 15px;
+        color: var(--ink);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        text-decoration-color: var(--ink-soft);
+      }
+      .desk {
+        font-size: 14px;
         line-height: 1.45;
         color: var(--ink-muted);
         margin: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      #home-title {
+        scroll-margin-top: 24px;
       }
 
       footer {
@@ -348,6 +363,15 @@
           Margin helps you get back the habit of thinking things through, one question at a time.
         </p>
       </header>
+
+      <!-- The main action, visible without scrolling. -->
+      <section class="cta">
+        <a class="button" href="/">Open Margin</a>
+        <a class="jump" href="#home-title">Or add it to your Home Screen first ↓</a>
+        <p class="desk" id="desk-note" hidden>
+          Margin is made for your phone, so it works best if you open this page there.
+        </p>
+      </section>
 
       <section class="card" aria-label="How it works">
         <ol class="how">
@@ -384,7 +408,7 @@
 
         <ol class="steps" id="iphone" role="tabpanel" aria-labelledby="tab-iphone">
           <li>
-            <span>Open this page in <strong>Safari</strong>.</span>
+            <span>Open this page in your browser, like <strong>Safari</strong> or <strong>Chrome</strong>.</span>
           </li>
           <li>
             <span>
@@ -405,7 +429,7 @@
 
         <ol class="steps" id="android" role="tabpanel" aria-labelledby="tab-android" hidden>
           <li>
-            <span>Open this page in <strong>Chrome</strong>.</span>
+            <span>Open this page in your browser, like <strong>Chrome</strong>.</span>
           </li>
           <li>
             <span>Tap <strong>⋮</strong> in the top corner.</span>
@@ -417,11 +441,6 @@
             <span>Tap <strong>Install</strong> (or <strong>Add</strong>), then open Margin from your Home Screen.</span>
           </li>
         </ol>
-      </section>
-
-      <section class="later">
-        <p id="later-text">Rather try today’s question first?</p>
-        <a class="button" href="/">Open Margin</a>
       </section>
 
       <footer>
@@ -457,8 +476,7 @@
 
         // On a computer: it's made for phones.
         if (!android && !apple) {
-          document.getElementById('later-text').textContent =
-            'Margin is made for your phone, so open this page there. Or try it here:';
+          document.getElementById('desk-note').hidden = false;
         }
 
         // Inside an app's own browser (same list as src/lib/carry.web.ts).
