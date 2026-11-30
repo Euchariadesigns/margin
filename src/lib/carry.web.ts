@@ -10,7 +10,9 @@
  *    Notes and Settings (not just on the suggestion, since people often
  *    tap "Not now" and add it later): which days are done, and whether
  *    they've seen the intro and the guide. No photos (too big, so photos
- *    stay in the browser), no reminder time.
+ *    stay in the browser), no reminder time. It also carries the phone's
+ *    random number for the anonymous counts (even before a finished day),
+ *    so the Home Screen Margin isn't counted as a second phone.
  * 2. "Add to Home Screen" keeps that address (the manifest has no
  *    start_url on purpose, so the phone keeps the current page's).
  * 3. The first time Margin opens from the Home Screen, it reads that
@@ -25,6 +27,7 @@ import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 import { useEffect } from 'react';
 
 import type { ReminderTime } from '@/data/settings';
+import { adoptPhoneId, currentPhoneId } from '@/lib/hello';
 
 import type { HomeScreenOffer } from './carry';
 
@@ -69,6 +72,11 @@ type Carried = {
   g: boolean;
   /** The thinking time they chose in Settings, if they chose one. */
   t?: number;
+  /**
+   * This phone's random number for the anonymous counts (hello.web.ts), so
+   * the Home Screen Margin isn't counted as a second phone.
+   */
+  i?: string;
 };
 
 /** Screens where the address can carry their progress (opening on any of them is fine). */
@@ -108,7 +116,9 @@ export async function prepareCarry(
     }>(
       'SELECT prompt_id, prompt_text, thinking_minutes, day, completed_at FROM sessions ORDER BY completed_at',
     );
-    if (sessions.length === 0) return; // nothing to carry yet
+    const id = currentPhoneId();
+    // Before a finished day there's no progress yet, only their number (if any).
+    if (sessions.length === 0 && !id) return;
     const guide = await db.getFirstAsync<{ value: string }>(
       "SELECT value FROM settings WHERE key = 'guide_seen'",
     );
@@ -119,6 +129,7 @@ export async function prepareCarry(
       s: sessions.map((s) => [s.prompt_id, s.prompt_text, s.thinking_minutes, s.day, s.completed_at]),
       g: guide?.value === '1',
       ...(thinking && Number(thinking.value) > 0 ? { t: Number(thinking.value) } : {}),
+      ...(id ? { i: id } : {}),
     };
     // Only if they're still on that screen (this took a moment).
     if (onlyIfStillThere && window.location.pathname !== path) return;
@@ -139,6 +150,11 @@ export async function takeCarriedProgress(db: SQLiteDatabase): Promise<void> {
   const value = new URLSearchParams(window.location.search).get(PARAM);
   if (!value) return;
   try {
+    const carried = decode(value);
+    if (!carried) return;
+    // Same phone, same number (only if this Margin hasn't made its own yet).
+    if (carried.i) adoptPhoneId(carried.i);
+    if (carried.s.length === 0) return; // only their number: no progress yet
     const already = await db.getFirstAsync<{ value: string }>(
       'SELECT value FROM settings WHERE key = ?',
       CARRIED_IN,
@@ -147,8 +163,6 @@ export async function takeCarriedProgress(db: SQLiteDatabase): Promise<void> {
       'SELECT COUNT(*) AS count FROM sessions',
     )) ?? { count: 0 };
     if (already || count > 0) return; // only into a brand new Margin, once
-    const carried = decode(value);
-    if (!carried) return;
     await db.withTransactionAsync(async () => {
       for (const [promptId, promptText, minutes, day, completedAt] of carried.s) {
         await db.runAsync(
@@ -221,7 +235,14 @@ function decode(value: string): Carried | null {
           /^\d{4}-\d{2}-\d{2}$/.test(String(s[3])) &&
           typeof s[4] === 'string',
       );
-    return valid ? { s: carried.s, g: carried.g === true } : null;
+    if (!valid) return null;
+    return {
+      s: carried.s,
+      g: carried.g === true,
+      // The thinking time is checked where it's used (takeCarriedProgress).
+      ...(typeof carried.t === 'number' ? { t: carried.t } : {}),
+      ...(typeof carried.i === 'string' ? { i: carried.i } : {}),
+    };
   } catch {
     return null;
   }

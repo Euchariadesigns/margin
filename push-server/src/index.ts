@@ -216,16 +216,19 @@ async function showStats(url: URL, env: Env): Promise<Response> {
       env.DB.prepare(
         `SELECT COUNT(*) AS people,
                 COALESCE(SUM(home), 0) AS home,
-                COALESCE(SUM(done), 0) AS done
-         FROM (SELECT id, MAX(home) AS home, MAX(done) AS done
+                COALESCE(SUM(done), 0) AS done,
+                COALESCE(SUM(days >= 2), 0) AS back
+         FROM (SELECT id, MAX(home) AS home, MAX(done) AS done, COUNT(DISTINCT day) AS days
                FROM opens WHERE day >= ? GROUP BY id)`,
       ).bind(from),
     ),
   );
   const cells = periods
     .map(({ label }, i) => {
-      const r = (rows[i].results[0] ?? {}) as { people?: number; home?: number; done?: number };
-      return `<tr><th>${label}</th><td>${r.people ?? 0}</td><td>${r.home ?? 0}</td><td>${r.done ?? 0}</td></tr>`;
+      const r = (rows[i].results[0] ?? {}) as { people?: number; home?: number; done?: number; back?: number };
+      // "Came back" needs two days, so it means nothing for today alone.
+      const back = label === 'Today' ? '–' : (r.back ?? 0);
+      return `<tr><th>${label}</th><td>${r.people ?? 0}</td><td>${r.home ?? 0}</td><td>${r.done ?? 0}</td><td>${back}</td></tr>`;
     })
     .join('');
   const page = `<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -234,14 +237,16 @@ async function showStats(url: URL, env: Env): Promise<Response> {
 body{font:16px/1.4 -apple-system,system-ui,sans-serif;background:#FBFBFB;color:#1a1a1a;margin:0;padding:32px 16px}
 main{max-width:560px;margin:0 auto}h1{font-size:24px;margin:0 0 4px}p{color:#6b6b6b;margin:0 0 24px}
 table{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.06)}
-th,td{padding:14px 12px;text-align:right;border-bottom:1px solid #eee}tr:last-child th,tr:last-child td{border-bottom:0}
+th,td{padding:14px 8px;text-align:right;border-bottom:1px solid #eee}tr:last-child th,tr:last-child td{border-bottom:0}
 th:first-child{text-align:left}thead th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#6b6b6b;font-weight:600}
 td{font-size:20px;font-variant-numeric:tabular-nums}small{display:block;margin-top:16px;color:#6b6b6b}
 </style></head><body><main><h1>Margin in numbers</h1>
 <p>Phones that opened Margin. Anonymous: no names, no notes.</p>
-<table><thead><tr><th></th><th>Opened</th><th>Home Screen</th><th>Finished a day</th></tr></thead>
+<table><thead><tr><th></th><th>Opened</th><th>Home Screen</th><th>Finished a day</th><th>Came back</th></tr></thead>
 <tbody>${cells}</tbody></table>
+<small>Came back: opened Margin on two or more different days in that period.</small>
 <small>Website only. Days follow UTC here; each phone counts its own date. Start over counts as a new phone.</small>
+<small>Until 30 November 2026, an iPhone that moved Margin to its Home Screen was counted as two phones (the Home Screen copy made up its own number). Since then it keeps the browser's number. Numbers from before then are too high by up to the Home Screen count.</small>
 </main></body></html>`;
   return new Response(page, {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },

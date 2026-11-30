@@ -54,6 +54,30 @@ function phoneId(): string | null {
   }
 }
 
+/** This phone's random number, if it has one yet (it travels to the Home Screen, see carry.web.ts). */
+export function currentPhoneId(): string | null {
+  try {
+    return localStorage.getItem(ID);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * On iPhone, Margin from the Home Screen keeps its own storage, so it
+ * would make up a new number and count as a second phone. When it carries
+ * on from the browser (carry.web.ts), it takes the browser's number
+ * instead, if it hasn't got one of its own yet.
+ */
+export function adoptPhoneId(id: string): void {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+  try {
+    if (!localStorage.getItem(ID)) localStorage.setItem(ID, id);
+  } catch {
+    // no storage: nothing to keep
+  }
+}
+
 /** Opened from its Home Screen icon (full screen), not a browser tab. */
 function openedFromHomeScreen(): boolean {
   return (
